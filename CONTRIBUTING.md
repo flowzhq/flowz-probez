@@ -25,6 +25,21 @@ because `vite build` does not do one: without it a payload field the server had 
 was already reading would go untyped indefinitely. `npm test` needs both halves, because one test
 asserts the served page loads nothing from off-origin.
 
+For CLI-only iteration, compile and run the Node tests without rebuilding Vite:
+
+```bash
+npm run test:cli
+```
+
+This runs `tsc && node --test dist/test/*.test.js`; it does not build or run the
+frontend's Vitest tests. The Node suite still includes the off-origin check in
+`test/view.test.ts` ("the page it serves loads nothing from anywhere else"), which
+reads `dist/view/index.html` and its built assets. On a fresh checkout, run
+`npm run build:web` once before `npm run test:cli`; rebuild it after web changes.
+Without that bundle the off-origin check fails rather than silently skipping.
+Use `npm test` before submitting a PR: it rebuilds both halves and runs all tests,
+including the frontend's own tests.
+
 Run the local build against your own sessions:
 
 ```bash
