@@ -11,6 +11,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
@@ -206,6 +207,23 @@ test('collect repairs a store that was left world-readable', { skip: process.pla
 
   const shared = walk(env.dataDir).filter((p) => (statSync(p).mode & SHARED_BITS) !== 0)
   assert.deepEqual(shared, [], 'a re-collect tightens what it owns')
+})
+
+test('a project recorded under the path as typed is found by it, not only by its resolved form', () => {
+  // An agent started through a link records the link, and on Windows the session can keep an 8.3
+  // short name that realpath expands. Either way the resolved path matches nothing, and the path
+  // as given does.
+  const env = makeSource(1)
+  const link = join(dirname(env.project), 'linked-work')
+  symlinkSync(env.project, link, process.platform === 'win32' ? 'junction' : 'dir')
+  const sourceDir = join(env.claudeDir, 'encoded-project-name')
+  for (const file of readdirSync(sourceDir)) {
+    const path = join(sourceDir, file)
+    writeFileSync(path, readFileSync(path, 'utf8').replaceAll(inJson(env.project), inJson(link)))
+  }
+  const done = collect({ ...env, project: link })
+  assert.equal(done.status, 0, done.stderr)
+  assert.match(done.stdout, /\+5 rounds/)
 })
 
 test('a flag a command does not use is refused, not ignored', () => {

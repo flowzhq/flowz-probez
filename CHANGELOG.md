@@ -19,6 +19,8 @@ allow those numbers to be reused.
   whose path does not contain the word `probez`.
 - `probez help` no longer says Copilot CLI rounds have no tokens or cost; their input is estimated
   from the session total by output share, as the README says.
+- A project is found by the path you name even when its sessions recorded that path unresolved:
+  through a symlink, or on Windows under an 8.3 short name such as `C:\Users\RUNNER~1`.
 
 ## [0.8.2] - 2026-11-23
 
