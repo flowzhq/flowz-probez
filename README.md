@@ -78,6 +78,7 @@ That is probez run on its own repository: the sessions it was built in.
 | [The CLI](docs/cli.md) | Every command, the search language, errors, trails, questions, explain |
 | [Your data](docs/data.md) | The round record field by field, clearing it, and sharing a project |
 | [Security model](docs/security-model.md) | Exactly what probez reads, writes and runs, source by source |
+| [Decision records](docs/adr/README.md) | Why it is built the way it is |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 | [CHANGELOG.md](CHANGELOG.md) | Every release |
 
@@ -123,7 +124,9 @@ as open source under the MIT license.
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) covers running
-from source, the four rules that shape the codebase, and the release checklist.
+from source, the four rules that shape the codebase, and the release checklist. What is planned is
+in [ROADMAP.md](ROADMAP.md) and the [issues](https://github.com/flowzhq/flowz-probez/issues);
+questions go to [Discussions](https://github.com/flowzhq/flowz-probez/discussions).
 
 ## License
 

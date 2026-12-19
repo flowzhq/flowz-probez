@@ -1,4 +1,4 @@
-[README](../README.md) · [Sources](sources.md) · [The view](view.md) · [The CLI](cli.md) · [Your data](data.md) · [Security model](security-model.md)
+[README](../README.md) · [Sources](sources.md) · [The view](view.md) · [The CLI](cli.md) · [Your data](data.md) · [Security model](security-model.md) · [Decisions](adr/README.md)
 
 # The view
 

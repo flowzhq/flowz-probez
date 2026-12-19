@@ -39,4 +39,5 @@ Anything that breaks the guarantees probez makes about your data:
   `~/.probez` like the repositories it describes.
 
 Each of these is checked in CI. The full account, file by file and source by source, is in
-[docs/security-model.md](docs/security-model.md).
+[docs/security-model.md](docs/security-model.md), and the reasoning in
+[docs/adr](docs/adr/README.md).
