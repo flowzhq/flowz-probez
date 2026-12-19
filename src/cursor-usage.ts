@@ -504,15 +504,14 @@ export async function installCursorHooks(
   }
   if (!existing.hooks || typeof existing.hooks !== 'object') existing.hooks = {}
   const stop = Array.isArray(existing.hooks.stop) ? [...existing.hooks.stop] : []
-  const already = stop.some(
-    (entry) =>
-      entry &&
-      typeof entry === 'object' &&
-      !Array.isArray(entry) &&
-      typeof (entry as { command?: unknown }).command === 'string' &&
-      /\bprobez\b/.test(String((entry as { command: string }).command)) &&
-      /\bhook\b/.test(String((entry as { command: string }).command)),
-  )
+  // The exact command is the one this install would write, wherever probez was run from. The word
+  // match is for an entry written by another install of probez (`probez hook`, or an npx path).
+  const already = stop.some((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false
+    const existing = (entry as { command?: unknown }).command
+    if (typeof existing !== 'string') return false
+    return existing === command || (/\bprobez\b/.test(existing) && /\bhook\b/.test(existing))
+  })
   if (already) return 'unchanged'
   stop.push({ command })
   existing.version = existing.version ?? 1

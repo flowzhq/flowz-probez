@@ -13,6 +13,11 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Fixed
+
+- `probez hook --install` no longer adds the hook a second time when probez runs from a folder
+  whose path does not contain the word `probez`.
+
 ## [0.8.2] - 2026-11-23
 
 ### Added
