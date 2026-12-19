@@ -903,8 +903,14 @@ async function resolveTargets(
     return { projects: kept, skippedTemp: projects.length - kept.length }
   }
   const wanted = target ?? process.cwd()
+  // Resolved first, since that is how agents usually record `cwd`. Not always: an agent started
+  // through a link records the link, and on Windows realpath expands an 8.3 short name
+  // (C:\Users\RUNNER~1) that the session may have kept. So the path as given is tried too.
   const resolved = await resolveThroughLinks(wanted)
-  const byPath = await withCopilotVs(matchProjects(projects, resolved), resolved, options.source)
+  const asGiven = resolve(wanted)
+  const found = matchProjects(projects, resolved)
+  const matched = found.length > 0 || asGiven === resolved ? found : matchProjects(projects, asGiven)
+  const byPath = await withCopilotVs(matched, matched === found ? resolved : asGiven, options.source)
   if (byPath.length > 0 || target === undefined) return { projects: byPath, skippedTemp: 0 }
   return { projects: matchByName(projects, target), skippedTemp: 0 }
 }
