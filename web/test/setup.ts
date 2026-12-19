@@ -29,6 +29,24 @@ window.matchMedia ??= ((query: string) => ({
   dispatchEvent: () => false,
 })) as typeof window.matchMedia
 
+// Node 25 and later have a `localStorage` of their own, which sits over jsdom's and is undefined
+// unless Node was started with --localstorage-file. The page keeps its theme there.
+if (typeof globalThis.localStorage?.getItem !== 'function') {
+  const items = new Map<string, string>()
+  const storage: Storage = {
+    get length() {
+      return items.size
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  }
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true })
+}
+
 afterEach(() => {
   cleanup()
+  globalThis.localStorage.clear()
 })
