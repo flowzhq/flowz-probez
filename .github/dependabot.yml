@@ -1,0 +1,14 @@
+version: 2
+updates:
+  # Development dependencies only: probez has no runtime ones, and CI keeps it that way.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      dev:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

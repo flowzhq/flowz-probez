@@ -1,0 +1,54 @@
+name: Release
+
+# Pushing a tag vX.Y.Z publishes that version to npm from here, with provenance, and opens a GitHub
+# Release carrying its CHANGELOG section. The doc-sync steps in CONTRIBUTING.md § Releasing still
+# happen by hand, before the tag; this replaces only `npm publish` from a laptop.
+#
+# npm side, once: on npmjs.com, probez-cli → Settings → Trusted publishing → GitHub Actions,
+# repository flowzhq/flowz-probez, workflow release.yml. No token is stored anywhere.
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the GitHub Release
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+
+      - name: The tag, package.json, the lockfile and the changelog name one version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          lock=$(node -p "require('./package-lock.json').version")
+          [ "$tag" = "$pkg" ] || { echo "tag v$tag but package.json says $pkg"; exit 1; }
+          [ "$pkg" = "$lock" ] || { echo "package.json $pkg but package-lock.json $lock: run npm install --package-lock-only"; exit 1; }
+          grep -q "^## \[$pkg\] - " CHANGELOG.md || { echo "CHANGELOG.md has no ## [$pkg] section"; exit 1; }
+
+      - run: npm ci
+      - run: npm test
+      - run: npm publish --provenance --access public
+
+      - name: GitHub Release from the changelog section
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --title "probez $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

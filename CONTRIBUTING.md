@@ -297,11 +297,13 @@ code drift apart. Each item below has been wrong at least once.
    reproduces verbatim against a real store.
 5. **Tag the release commit**: `git tag -a vX.Y.Z -m "probez vX.Y.Z"`. An untagged version cannot be
    checked out later, and the changelog's compare links have nothing to point at.
-6. **Publish to npm**: `npm publish`, then `git push && git push --tags`. Check the tarball first
-   with `npm publish --dry-run`. `files` ships `dist/src` and `dist/view`, and a build left stale by
-   a failed `tsc` or a skipped `vite build` would go out unnoticed — a published CLI whose `view`
-   has no frontend is the failure this check is for. npm releases cannot be replaced, only deprecated and superseded, so
-   the version number is spent either way.
+6. **Push the commit, then the tag**: `git push && git push --tags`. The tag starts
+   `.github/workflows/release.yml`, which checks that the tag, `package.json`, the lockfile and the
+   changelog agree, runs the tests, publishes to npm with provenance, and opens a GitHub Release
+   from the changelog section. Nothing is published from a laptop. npm releases cannot be replaced,
+   only deprecated and superseded, so run `npm publish --dry-run` before tagging and read the file
+   list: `files` ships `dist/src` and `dist/view`, and a published CLI whose `view` has no frontend
+   is the failure that check is for.
 
 ## Pull requests
 

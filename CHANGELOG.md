@@ -17,6 +17,7 @@ allow those numbers to be reused.
 
 - **Node 22 or later.** Node 20 reached end of life in April 2026. CI now runs Node 22, 24 and 26
   on Linux, macOS and Windows, and installs the packed tarball to check what npm would ship.
+- Releases are published from CI with npm provenance, and each one gets a GitHub Release.
 
 ### Fixed
 
