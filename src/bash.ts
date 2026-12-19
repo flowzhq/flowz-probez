@@ -437,7 +437,7 @@ function nameSegment(segment: string): Command | null {
 
   // Leading noise: `do grep …` inside a loop body, environment assignments, and wrappers. Dropping
   // an assignment here keeps `FOO=bar cmd` counted as `cmd`; it is not redaction; this runs at read
-  // time on a command already stored verbatim, and probez redacts nothing. See SECURITY.md.
+  // time on a command already stored verbatim, and probez redacts nothing. See docs/security-model.md.
   for (;;) {
     const first = tokens[0]
     if (first === undefined) return null

@@ -12,7 +12,7 @@ import type { Compaction, Patch, Round, RoundEvent, RoundSource, ToolCall } from
  *
  * What it cannot do is verify the contents. An imported round says whatever the sender's agent said,
  * and probez will show it to you as faithfully as it shows your own. That is the point of the
- * feature and also its whole risk: see SECURITY.md.
+ * feature and also its whole risk: see docs/security-model.md.
  */
 
 /** Longest string kept from any single field. Prompts are long; nothing here is a megabyte. */

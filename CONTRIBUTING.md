@@ -140,8 +140,9 @@ Four constraints are not up for negotiation in a PR, because they are the produc
    thing that happens have to come from one place. A new destructive operation belongs in that
    shape, and in the tests listed under `test/clear.test.ts` below.
 
-4. **All three sources stay first-class.** Features must account for Claude Code, Cursor, and Codex
-   together — including Cursor's missing usage and context-window cases — unless a change explicitly
+4. **Every source stays first-class.** Features must account for every agent probez reads (the
+   table in [docs/sources.md](docs/sources.md)) together, including the ones with missing or
+   estimated usage (Cursor without its hook, Copilot CLI's input split), unless a change explicitly
    scopes one of them out. Which agent is used to write the code does not change that.
 
 ## Code style
@@ -277,17 +278,18 @@ Every version bump goes through this list, in this order. Skipping a step is how
 code drift apart. Each item below has been wrong at least once.
 
 1. **Sync the docs to what the code now does.**
-   - `README.md`: the command table, and every `$ probez …` block. Regenerate those by *running*
+   - `README.md` and `docs/*.md`: the command table in `docs/cli.md`, the agent table in
+     `docs/sources.md`, and every `$ probez …` block. Regenerate those by *running*
      the command and pasting its output, including the project-header line; do not hand-edit them.
      Run them on probez itself and nothing else, so the docs never name anyone else's project:
      the examples are the project `probez`, the sessions probez was built in. Collect it from a
      checkout you are not working in at the time, or the numbers move under you as you paste.
      Pick ids whose output prints no home-directory path.
-   - `src/cli.ts`: the `HELP` string is a third copy of the command list, after the README table
+   - `src/cli.ts`: the `HELP` string is a third copy of the command list, after the table in docs/cli.md
      and the changelog. It drifts silently because nothing compiles against it.
    - `docs/PRD.md`: anything describing what the current version delivers.
    - `CONTRIBUTING.md`: the dev commands and test layout, if either changed.
-   - `SECURITY.md`: if what probez exposes changed.
+   - `docs/security-model.md`: if what probez reads, writes or exposes changed.
 2. **Move the changelog entries** out of `[Unreleased]` into a dated `## [x.y.z]` section, and add
    its compare link at the bottom.
 3. **Bump the version** in `package.json`, then run `npm install --package-lock-only`.
