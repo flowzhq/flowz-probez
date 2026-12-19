@@ -44,6 +44,23 @@ node dist/src/cli.js view --no-open       # prints http://127.0.0.1:7373/?t=<tok
 npm run dev                               # then open http://localhost:5173/?t=<token>
 ```
 
+## How work is tracked
+
+Everything has one home, so nothing lives only on someone's laptop:
+
+| What | Where |
+| --- | --- |
+| A bug, or a piece of planned work | a [GitHub issue](https://github.com/flowzhq/flowz-probez/issues), labelled |
+| The order we will do it in | [ROADMAP.md](ROADMAP.md), Now / Next / Later, each line an issue |
+| A question, or an idea not yet a plan | [Discussions](https://github.com/flowzhq/flowz-probez/discussions) |
+| Why something is built the way it is | a decision record in [docs/adr](docs/adr/README.md) |
+| What shipped | [CHANGELOG.md](CHANGELOG.md), written in the PR that made the change |
+
+A pull request names the issue it closes. If no issue exists for it, open one first unless the
+change is small enough to explain in the PR itself. A decision that would be hard to reverse (a new
+dependency, data leaving the machine, a change to the round record) is a decision record before it
+is code.
+
 ## The rules that shape this codebase
 
 Four constraints are not up for negotiation in a PR, because they are the product:

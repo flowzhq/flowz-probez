@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/flowzhq/flowz-probez/discussions
+    about: How do I…, is this expected, would it make sense to… Ask in Discussions.
+  - name: Security vulnerability
+    url: https://github.com/flowzhq/flowz-probez/blob/main/SECURITY.md
+    about: Report privately to security@codeflowz.ai, not in a public issue.

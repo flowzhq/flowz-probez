@@ -13,6 +13,11 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Added
+
+- Decision records in `docs/adr` for why probez is built the way it is, and `ROADMAP.md` for what
+  comes next; CONTRIBUTING says where each kind of work is tracked.
+
 ### Changed
 
 - **Node 22 or later.** Node 20 reached end of life in April 2026. CI now runs Node 22, 24 and 26
