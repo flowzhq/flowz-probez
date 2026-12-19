@@ -501,8 +501,9 @@ Collection
   does: install it once, and the next \`collect\` attaches those counts to Cursor rounds. The
   hook is not retroactive — turns from before it was installed stay without Tokens and Cost.
   Claude and Codex usage still comes only from their own logs. Copilot CLI logs a real
-  output-token count per round but only a cumulative, session-wide input-token total, which is
-  too coarse to attribute to one round — so Copilot rounds stay without Tokens and Cost too.
+  output-token count per round but only a session-wide input-token total at each shutdown, which
+  is split across that stretch's rounds by output share: an estimate for cost, never read as
+  context. Rounds in a stretch that never shut down cleanly stay without Tokens and Cost.
 
   A store collected by an older probez is rebuilt on the next collect, from the session copies
   it already keeps. Nothing leaves the machine and nothing is lost, but it is not instant.

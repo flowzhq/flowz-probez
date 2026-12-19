@@ -17,6 +17,8 @@ allow those numbers to be reused.
 
 - `probez hook --install` no longer adds the hook a second time when probez runs from a folder
   whose path does not contain the word `probez`.
+- `probez help` no longer says Copilot CLI rounds have no tokens or cost; their input is estimated
+  from the session total by output share, as the README says.
 
 ## [0.8.2] - 2026-11-23
 
