@@ -2445,8 +2445,8 @@ async function runView(
 
 async function main(): Promise<void> {
   const nodeMajor = Number(process.versions.node.split('.')[0])
-  if (nodeMajor < 20) {
-    console.error(`probez needs Node 20 or newer. This is Node ${process.versions.node}.`)
+  if (nodeMajor < 22) {
+    console.error(`probez needs Node 22 or newer. This is Node ${process.versions.node}.`)
     process.exit(1)
   }
 

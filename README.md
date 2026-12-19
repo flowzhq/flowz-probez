@@ -22,7 +22,7 @@ actually went. Nothing leaves your machine.
 
 ## Quick start
 
-**1. Install.** Needs **Node 20+** and nothing else — zero runtime dependencies.
+**1. Install.** Needs **Node 22+** and nothing else — zero runtime dependencies.
 
 ```bash
 npm install -g probez-cli
