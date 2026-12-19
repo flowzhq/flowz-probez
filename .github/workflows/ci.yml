@@ -5,29 +5,63 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # probez reads paths that differ per platform (%APPDATA%, %TEMP%, ~/.local/share), and the docs
+    # promise all three, so all three run. Node: the oldest supported, the active LTS, the current.
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        node: ['20', '22']
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22', '24', '26']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm test
 
+  package:
+    # What npm would ship, installed the way a user installs it, in a directory with no checkout
+    # around it. Catches a `files` list that leaves something out, or a stale dist.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm pack
+      - name: Install the tarball and run it
+        run: |
+          tarball="$PWD/$(ls probez-cli-*.tgz)"
+          cd "$RUNNER_TEMP"
+          npm init -y > /dev/null
+          npm install "$tarball"
+          # A home with one Claude Code session in it, from the fixtures, recorded in /tmp/demo.
+          export HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME/.claude/projects/-tmp-demo"
+          cp "$GITHUB_WORKSPACE/test/fixtures/session.jsonl" "$HOME/.claude/projects/-tmp-demo/"
+          npx probez --version
+          npx probez help > /dev/null
+          npx probez collect demo
+          npx probez sessions demo
+          test -f node_modules/probez-cli/dist/view/index.html
+
   constraints:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
       - run: npm ci
 

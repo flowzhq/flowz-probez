@@ -13,6 +13,11 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Changed
+
+- **Node 22 or later.** Node 20 reached end of life in April 2026. CI now runs Node 22, 24 and 26
+  on Linux, macOS and Windows, and installs the packed tarball to check what npm would ship.
+
 ### Fixed
 
 - `probez hook --install` no longer adds the hook a second time when probez runs from a folder

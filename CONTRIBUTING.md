@@ -4,7 +4,7 @@ Thanks for taking the time. Issues, bug reports, and pull requests are all welco
 
 ## Development setup
 
-Requires Node 20 or newer. There is nothing else to install beyond the dev dependencies.
+Requires Node 22 or newer. There is nothing else to install beyond the dev dependencies.
 
 ```bash
 git clone https://github.com/flowzhq/flowz-probez.git
@@ -307,4 +307,4 @@ code drift apart. Each item below has been wrong at least once.
 
 - One concern per PR.
 - Say what you observed and what changed. The PR template asks for both.
-- `npm test` must pass. CI runs on Node 20 and 22.
+- `npm test` must pass. CI runs on Node 22, 24 and 26, on Linux, macOS and Windows.

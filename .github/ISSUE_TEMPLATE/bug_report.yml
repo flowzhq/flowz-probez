@@ -39,6 +39,6 @@ body:
     id: node
     attributes:
       label: Node version and OS
-      placeholder: Node 20.19.0, macOS 15
+      placeholder: Node 24.11.0, macOS 15
     validations:
       required: true
