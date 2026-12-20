@@ -428,6 +428,43 @@ function kindOf(name: string, head: string, label: string | null, argv: string[]
 }
 
 /**
+ * The program word read the way the shell reads it, put back as the first token.
+ *
+ * Tokens are split on whitespace, which is right for everything after the program and wrong for a
+ * program whose path has a space in it: `'/Users/me/Library/Application Support/Flowz/q' flows`
+ * split into `'/Users/me/Library/Application` and `Support/Flowz/q'`, and the row was named
+ * `Application`. An escaped space, `Application\ Support/…`, was worse: no name at all. Any tool
+ * installed under `Application Support` or `Program Files` and called by its full path hit this.
+ *
+ * Only the first word is read this way. The arguments keep the plain split the rest of this file
+ * was written against, quotes included, since `FOO="$(cmd …)"` and `sed -n '1,40p'` rely on it.
+ * A quote that never closes gives null: the program cannot be read, and a guess at it is worse.
+ */
+function joinProgramWord(tokens: string[]): string[] | null {
+  const first = tokens[0]
+  if (first === undefined) return tokens
+  const quote = first[0] === "'" || first[0] === '"' ? first[0] : null
+  if (quote === null && !first.endsWith('\\')) return tokens
+
+  let word = first
+  let used = 1
+  const open = (w: string): boolean => {
+    if (quote === null) return w.endsWith('\\')
+    if (w.length < 2 || !w.endsWith(quote)) return true
+    // Inside double quotes `\"` is a quote character, not the end of the word.
+    return quote === '"' && w.endsWith('\\"')
+  }
+  while (open(word)) {
+    const next = tokens[used]
+    if (next === undefined) return null
+    word = `${word} ${next}`
+    used += 1
+  }
+  const program = quote !== null ? word.slice(1, -1) : word.replace(/\\ /g, ' ')
+  return [program, ...tokens.slice(used)]
+}
+
+/**
  * Name one segment of a command line, or return null when it holds no command worth counting:
  * a comment, a flag continued from a wrapped line, a shell keyword, or a name that only exists
  * after an expansion this reader will not perform.
@@ -476,6 +513,9 @@ function nameSegment(segment: string): Command | null {
     break
   }
 
+  const joined = joinProgramWord(tokens)
+  if (joined === null) return null
+  tokens = joined
   const raw = tokens[0]!
   if (raw.startsWith('#')) return null
   if (KEYWORDS.has(raw)) return null
