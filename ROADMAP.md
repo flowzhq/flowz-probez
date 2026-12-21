@@ -31,7 +31,6 @@ scoped to be picked up without context. Ideas go to
 - [Split `src/cli.ts` into one module per command](https://github.com/flowzhq/flowz-probez/issues/71)
 - [Group the per-agent readers under `src/sources/`](https://github.com/flowzhq/flowz-probez/issues/72)
 - [Add a formatter and linter, checked in CI](https://github.com/flowzhq/flowz-probez/issues/73)
-- [`npm run test:cli` without the Vite build](https://github.com/flowzhq/flowz-probez/issues/74)
 - [Split the view bundle and set a size budget](https://github.com/flowzhq/flowz-probez/issues/75)
 
 ## Not planned
