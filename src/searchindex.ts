@@ -57,8 +57,10 @@ import type { Round } from './types.js'
  * read-only infra out of `environment` changed what every one of them says about calls already
  * indexed. Without the bump `find 'category:environment'` would keep answering from the taxonomy
  * that was current when the store was last walked.
+ *
+ * 5: hook answers, as the `hook` column, a `has:hook` bit and the words of their text.
  */
-export const INDEX_VERSION = 4
+export const INDEX_VERSION = 5
 
 /** The file, beside `analysis.jsonl` in the project's own store directory. */
 export function indexFile(dir: string): string {
@@ -93,6 +95,7 @@ export const FLAG = {
   mcp: 1 << 12,
   commit: 1 << 13,
   benign: 1 << 14,
+  hook: 1 << 15,
 } as const
 
 interface Header {
@@ -118,12 +121,13 @@ interface Dicts {
   category: string[]
   target: string[]
   error: string[]
+  hook: string[]
 }
 
 type DictName = keyof Dicts
 
 /** The fields a round can hold several of at once, which are counted a column at a time. */
-const MULTI = ['tool', 'command', 'kind', 'category', 'target', 'error'] as const
+const MULTI = ['tool', 'command', 'kind', 'category', 'target', 'error', 'hook'] as const
 
 /** Every field the index counts values for, which is what a typeahead can offer. */
 export const FACETS: readonly DictName[] = [...MULTI, 'session', 'model', 'skill', 'mcp', 'commit', 'source']
@@ -174,6 +178,7 @@ interface Multi {
   category: number[][]
   target: number[][]
   error: number[][]
+  hook: number[][]
 }
 
 /**
@@ -283,6 +288,7 @@ export async function writeIndex(
     category: new Dictionary(),
     target: new Dictionary(),
     error: new Dictionary(),
+    hook: new Dictionary(),
   }
 
   const columns: Columns = {
@@ -291,7 +297,7 @@ export async function writeIndex(
     write1h: [], thinking: [], calls: [], errors: [], files: [], added: [], removed: [], flags: [],
     offset: [], bytes: [],
   }
-  const multi: Multi = { tool: [], command: [], kind: [], category: [], target: [], error: [] }
+  const multi: Multi = { tool: [], command: [], kind: [], category: [], target: [], error: [], hook: [] }
   const postings = new Map<string, number[]>()
   const tasks = new Map<string, TaskRow>()
 
@@ -324,7 +330,7 @@ export async function writeIndex(
       for (const key of ['thinking', 'calls', 'errors', 'files', 'added', 'removed', 'flags'] as const) {
         columns[key][at] = 0
       }
-      for (const key of ['tool', 'command', 'kind', 'target', 'category', 'error'] as const) multi[key][at] = []
+      for (const key of MULTI) multi[key][at] = []
       continue
     }
 
@@ -367,6 +373,7 @@ export async function writeIndex(
     if (round.skill !== null) flags |= FLAG.skill
     if (round.mcp_server !== null) flags |= FLAG.mcp
     if (round.commit !== null) flags |= FLAG.commit
+    if ((round.hooks ?? []).length > 0) flags |= FLAG.hook
 
     columns.session[at] = dicts.session.id(round.session)
     columns.task[at] = round.task
@@ -403,12 +410,14 @@ export async function writeIndex(
     // Only calls that carry a kind, matching what `subjectOf` returns, or the index and a full
     // read would disagree about what `error:` means on a store collected before kinds existed.
     multi.error[at] = ids('error', tools.flatMap((tool) => (tool.error_kind == null ? [] : [tool.error_kind])))
+    multi.hook[at] = ids('hook', (round.hooks ?? []).map((hook) => hook.event))
 
     // The same text `subjectOf` searches, so a term found here is a term the round really carries.
     const words = new Set<string>()
     for (const token of tokensOf(round.session)) words.add(token)
     for (const token of tokensOf(round.user_text ?? '')) words.add(token)
     for (const token of tokensOf(round.text ?? '')) words.add(token)
+    for (const hook of round.hooks ?? []) for (const token of tokensOf(hook.text)) words.add(token)
     for (const tool of tools) {
       for (const token of tokensOf(tool.name ?? '')) words.add(token)
       for (const token of tokensOf(inputText(tool.input))) words.add(token)
@@ -914,6 +923,8 @@ export class SearchIndex {
             return spell('target', multi.target[at])
           case 'error':
             return spell('error', multi.error[at])
+          case 'hook':
+            return spell('hook', multi.hook[at])
           default:
             return []
         }

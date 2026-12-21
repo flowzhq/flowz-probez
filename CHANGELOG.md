@@ -13,8 +13,21 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Added
+
+- **What a Claude Code hook told the agent.** The `additionalContext` a `SessionStart`,
+  `UserPromptSubmit`, `PreToolUse` or `PostToolUse` hook returns is recorded on the round that read
+  it. `probez round` prints it where the model received it, labelled with its event and size: a
+  prompt hook's under the prompt, a tool hook's under the call it was about. `probez task` lists the
+  prompt hooks under `asked`, and `round`, `task` and `session` count the answers and their
+  characters beside the tokens; sessions and tasks carry `hooks` and `hook_chars` in `--json`.
+- `find` searches hook text, with `has:hook` and `hook:<event>` to filter on it.
+
 ### Changed
 
+- **The store is rebuilt on upgrade** (schema 11), from the session copies, so rounds already
+  collected gain their hook answers. Darkened exports blank hook text like a prompt, keeping its
+  event, size and the call it was about.
 - In the view, a shell call's commands break into lines only at a `;` or a line break, and the `;`
   ends its line, as it would be typed. A pipe, `&&` or `||` no longer starts a row, so
   `git show --stat HEAD | head -120 ;` reads as one line, and copied rows paste as a command line.

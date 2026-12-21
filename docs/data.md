@@ -42,7 +42,7 @@ One JSON object per LLM round, appended to `~/.probez/projects/<project>/rounds.
 }
 ```
 
-Five of those repay a second look:
+Six of those repay a second look:
 
 - **`in_tokens` is the sum of the fields after it**, and the last is usually almost all of it. Cache
   reads bill at a fraction of the rate, so the total alone is a poor guide to what a round cost.
@@ -54,6 +54,10 @@ Five of those repay a second look:
   the task. It is `null` for a project that is not a git checkout, which is also what a task older
   than the repository's first commit, and a repository neither the reflog nor the commit history
   can be read from, both look like.
+- **`hooks` is absent here, as it is on every round no hook added text to.** Where a Claude Code
+  hook returned `additionalContext`, the round that read it carries `{"event", "name",
+  "tool_call_id", "chars", "text", "ts"}` for each answer, in full. An answer about a tool call comes
+  back with that call's result, so it sits on the round after the call; `tool_call_id` names it.
 - **`darkened` is absent here, and is `true` on every round of a project that arrived darkened** —
   see [Sharing a project](#sharing-a-project). It rides on the round rather than beside it because
   a `.jsonl` export has no manifest to carry it, so the mark survives a file someone cut down by

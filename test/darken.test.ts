@@ -344,3 +344,25 @@ test('nothing a person typed survives anywhere in a darkened round', () => {
   const text = JSON.stringify(after)
   for (const secret of secrets) assert.ok(!text.includes(secret), `${secret} survived darkening`)
 })
+
+test('a hook answer keeps what it cost and what it was about, and none of what it said', () => {
+  const answer = {
+    event: 'UserPromptSubmit',
+    name: 'UserPromptSubmit',
+    tool_call_id: null,
+    chars: 52,
+    text: 'Flows named for this request: acme/billing-refund',
+    ts: '2026-01-01T00:00:01.000Z',
+  }
+  const after = darkenRound(tokens(), round({ hooks: [answer, { ...answer, event: 'PostToolUse', tool_call_id: 'toolu_1' }] }))
+  assert.deepEqual(
+    after.hooks?.map((hook) => [hook.event, hook.tool_call_id, hook.chars, hook.text]),
+    [
+      ['UserPromptSubmit', null, 52, DARK],
+      ['PostToolUse', 'toolu_1', 52, DARK],
+    ],
+  )
+  assert.doesNotMatch(JSON.stringify(after), /acme|billing/)
+  // A round that had none still has none, rather than an empty list it never carried.
+  assert.equal(darkenRound(tokens(), round({})).hooks, undefined)
+})

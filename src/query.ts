@@ -146,6 +146,7 @@ export const FIELDS: Field[] = [
   { key: 'category', kind: 'enum', group: 'what', says: 'the kind of work it did', values: CATEGORIES.map((c) => c.id) },
   { key: 'target', kind: 'enum', group: 'what', says: 'what it worked on', values: [...TARGETS] },
   { key: 'error', kind: 'enum', group: 'what', says: 'the kind of failure a call hit', values: [...ERROR_KINDS] },
+  { key: 'hook', kind: 'enum', group: 'what', says: 'the event of a hook answer the round read', values: ['sessionstart', 'userpromptsubmit', 'pretooluse', 'posttooluse'] },
 
   // What it came to.
   { key: 'cost', kind: 'money', group: 'cost', says: 'what the round cost, in dollars', example: '>0.50' },
@@ -179,7 +180,7 @@ export const FIELDS: Field[] = [
     kind: 'enum',
     group: 'plain',
     says: 'something the round carries',
-    values: ['patch', 'thinking', 'text', 'tools', 'skill', 'mcp', 'commit'],
+    values: ['patch', 'thinking', 'text', 'tools', 'skill', 'mcp', 'commit', 'hook'],
   },
 ]
 
@@ -200,6 +201,7 @@ export const PROPERTY_MEANING: Record<string, string> = {
   skill: 'a skill the work was attributed to',
   mcp: 'an MCP server the work was attributed to',
   commit: 'the commit its task started from',
+  hook: 'text a hook added to what the model read',
 }
 
 const BY_KEY = new Map<string, Field>(FIELDS.map((field) => [field.key, field]))
@@ -1040,6 +1042,8 @@ export function subjectOf(round: Round, context: RoundContext): Subject {
           // Only calls that actually carry a kind, so `error:` never matches a round that succeeded
           // and never invents `other` for a store collected before kinds were recorded.
           return tools.flatMap((tool) => (tool.error_kind === null ? [] : [tool.error_kind]))
+        case 'hook':
+          return (round.hooks ?? []).map((hook) => hook.event)
         default:
           return []
       }
@@ -1129,6 +1133,8 @@ export function subjectOf(round: Round, context: RoundContext): Subject {
           return round.mcp_server !== null
         case 'commit':
           return round.commit !== null
+        case 'hook':
+          return (round.hooks ?? []).length > 0
         default:
           return false
       }
@@ -1141,6 +1147,7 @@ export function subjectOf(round: Round, context: RoundContext): Subject {
         context.project ?? '',
         round.user_text ?? '',
         round.text ?? '',
+        ...(round.hooks ?? []).map((hook) => hook.text),
       ]
       for (const tool of tools) {
         parts.push(tool.name ?? '')

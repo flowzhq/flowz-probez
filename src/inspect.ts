@@ -44,6 +44,13 @@ export interface Totals {
   /** Lines a file-editing tool added and removed. */
   added: number
   removed: number
+  /**
+   * Hook answers the rounds received, and their characters. Input the model re-reads on every turn
+   * after, which none of the token counts above says came from a hook. Zero on every source but
+   * Claude Code, which is the only one that records them.
+   */
+  hooks: number
+  hook_chars: number
 }
 
 /** One session as recorded in the store, not as it exists on disk under ~/.claude. */
@@ -146,6 +153,8 @@ function noTotals(): Totals {
     wait_ms: 0,
     added: 0,
     removed: 0,
+    hooks: 0,
+    hook_chars: 0,
   }
 }
 
@@ -165,6 +174,10 @@ function addTotals(row: Totals, round: Round, pricing: Pricing): void {
     if (tool.patch === null || tool.patch === undefined) continue
     row.added += tool.patch.added
     row.removed += tool.patch.removed
+  }
+  for (const hook of round.hooks ?? []) {
+    row.hooks += 1
+    row.hook_chars += hook.chars
   }
 }
 

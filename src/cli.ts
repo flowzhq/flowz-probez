@@ -140,7 +140,8 @@ import {
   writeAnalysis,
 } from './store.js'
 import type { ClearPlan, CollectResult, StoredProject, Summary } from './store.js'
-import type { Project, Round, ToolCall } from './types.js'
+import { hooksByCall, isPromptHook } from './hooks.js'
+import type { HookAnswer, Project, Round, ToolCall } from './types.js'
 import { BadRequest, exportProject, mergeExport, NotFound } from './viewdata.js'
 
 const COMMANDS = new Set([
@@ -1145,13 +1146,20 @@ function printTask(
   // Absent for a project that is not a git checkout, and for tasks collected before probez looked.
   const from = shortCommit(row.commit)
   console.log(
-    `  task ${row.task} of session ${shortSession(row.session)}  ·  ${rounds.length} rounds · ${tokens(row.in_tokens)} in · ${tokens(row.out_tokens)} out · ${duration(row.gen_ms)} working${from === null ? '' : ` · from ${from}`}`,
+    `  task ${row.task} of session ${shortSession(row.session)}  ·  ${rounds.length} rounds · ${tokens(row.in_tokens)} in · ${tokens(row.out_tokens)} out${hookCount(row.hooks, row.hook_chars)} · ${duration(row.gen_ms)} working${from === null ? '' : ` · from ${from}`}`,
   )
 
-  if (row.asked !== '') {
+  // What a hook added when the session started or the prompt was sent is part of what the task was
+  // given, so it is shown with what was asked rather than left for `probez round` to find.
+  const given = rounds.flatMap((round) => (round.hooks ?? []).filter(isPromptHook))
+  if (row.asked !== '' || given.length > 0) {
     console.log('')
     console.log('  asked')
-    for (const line of wrap(row.asked, width)) console.log(`    ${line}`)
+    if (row.asked !== '') for (const line of wrap(row.asked, width)) console.log(`    ${line}`)
+    if (given.length > 0) {
+      if (row.asked !== '') console.log('')
+      printHooks(given, 4, width)
+    }
   }
   if (tools.length > 0) {
     console.log('')
@@ -1205,7 +1213,7 @@ function printSession(
 ): void {
   const errors = row.errors > 0 ? ` · ${row.errors} tool error${row.errors === 1 ? '' : 's'}` : ''
   console.log(
-    `  session ${shortSession(row.session)}  ·  ${all.length} task${all.length === 1 ? '' : 's'} · ${row.rounds} rounds · ${tokens(row.in_tokens)} in · ${tokens(row.out_tokens)} out${errors} · ${span(row.first_ts, row.last_ts)}`,
+    `  session ${shortSession(row.session)}  ·  ${all.length} task${all.length === 1 ? '' : 's'} · ${row.rounds} rounds · ${tokens(row.in_tokens)} in · ${tokens(row.out_tokens)} out${hookCount(row.hooks, row.hook_chars)}${errors} · ${span(row.first_ts, row.last_ts)}`,
   )
   console.log('')
   const tasks = shown(all, limit)
@@ -1508,7 +1516,31 @@ function printCompaction(round: Round): void {
   console.log('')
 }
 
-function printRound(round: Round, width: number): void {
+/** How a hook answer is named on screen: its event, and how much text it added. */
+function hookLabel(hook: HookAnswer): string {
+  return `${hook.event} hook · ${hook.chars.toLocaleString('en-US')} chars`
+}
+
+/** Each answer under its label, in full, since the text is the reason to look. */
+function printHooks(hooks: readonly HookAnswer[], indent: number, width: number): void {
+  const pad = ' '.repeat(indent)
+  for (const hook of hooks) {
+    console.log(`${pad}${hookLabel(hook)}`)
+    for (const line of wrap(hook.text, width - indent - 2)) console.log(`${pad}  ${line}`)
+  }
+}
+
+/** ` · 3 hook answers · 2.1K chars` for a header line, or nothing when there were none. */
+function hookCount(count: number, chars: number): string {
+  if (count === 0) return ''
+  return ` · ${count} hook answer${count === 1 ? '' : 's'} · ${tokens(chars)} chars`
+}
+
+/**
+ * `session` is every round of the round's session: an answer about one of this round's calls came
+ * back with the call's result, so it sits on a later round and is found there.
+ */
+function printRound(round: Round, width: number, session: readonly Round[] = [round]): void {
   console.log('')
   printCompaction(round)
   console.log(
@@ -1520,6 +1552,13 @@ function printRound(round: Round, width: number): void {
   console.log(
     `  ${tokens(round.in_uncached)} new · ${tokens(round.in_cache_write)} cached · ${tokens(round.in_cache_read)} reused`,
   )
+  // What hooks added to this round's input, wherever it is shown below: with the prompt, or beside
+  // the call in the round before that it was about.
+  const received = round.hooks ?? []
+  if (received.length > 0) {
+    const chars = received.reduce((sum, hook) => sum + hook.chars, 0)
+    console.log(`  read ${received.length} hook answer${received.length === 1 ? '' : 's'} · ${chars.toLocaleString('en-US')} chars`)
+  }
   // `ms` spans the round's own records; `gen_ms` also covers the wait before the model said
   // anything, which is most of what the round actually took.
   const waited = round.wait_ms === null ? '' : ` · waited ${duration(round.wait_ms)}`
@@ -1538,6 +1577,11 @@ function printRound(round: Round, width: number): void {
     console.log('  user')
     for (const line of wrap(round.user_text, width)) console.log(`    ${line}`)
   }
+  const prompted = received.filter(isPromptHook)
+  if (prompted.length > 0) {
+    console.log('')
+    printHooks(prompted, 2, width)
+  }
   if (round.text !== '') {
     console.log('')
     console.log('  assistant')
@@ -1552,6 +1596,7 @@ function printRound(round: Round, width: number): void {
     return
   }
   console.log(`  tools (${tools.length})`)
+  const answers = hooksByCall(session.filter((other) => other.session === round.session))
   tools.forEach((tool, index) => {
     const chars = tool.result_chars === null ? '—' : `${tokens(tool.result_chars)} chars`
     const work = classifyCall(tool)
@@ -1562,6 +1607,8 @@ function printRound(round: Round, width: number): void {
     )
     console.log(`       ${clip(work, width - 8)}`)
     printToolInput(tool.input, width - 8)
+    const about = tool.id === null ? undefined : answers.get(tool.id)
+    if (about !== undefined) printHooks(about, 7, width)
   })
   console.log('')
 }
@@ -3235,7 +3282,7 @@ async function main(): Promise<void> {
           if (values.json) {
             output.push(found)
           } else {
-            printRound(found, width)
+            printRound(found, width, rounds)
           }
         } catch (error) {
           if (error instanceof SelectorError) fail(error.message)

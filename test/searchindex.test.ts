@@ -67,6 +67,20 @@ function corpus(): Round[] {
         skill: at % 11 === 0 ? 'code-review' : null,
         commit: at % 9 === 0 ? 'deadbeefdeadbeef' : null,
         source: at % 5 === 0 ? 'cursor' : at % 5 === 1 ? 'codex' : 'claude-code',
+        ...(at % 6 === 1
+          ? {
+              hooks: [
+                {
+                  event: at % 4 === 1 ? 'UserPromptSubmit' : 'PostToolUse',
+                  name: null,
+                  tool_call_id: at % 4 === 1 ? null : 'toolu_x',
+                  chars: 37,
+                  text: 'Flows for the request names: drafts.',
+                  ts: null,
+                },
+              ],
+            }
+          : {}),
         tools: editing
           ? [tool('Edit', { patch: { files: 1, added: at, removed: 1 } })]
           : [
@@ -145,6 +159,9 @@ test('the index and the rounds answer every kind of query identically', async ()
     'has:text',
     'has:skill',
     'has:commit',
+    'has:hook',
+    'hook:userpromptsubmit',
+    'hook:PostToolUse',
     // Free text, which the index can only narrow towards.
     'flaky',
     'out_tokens',
@@ -159,6 +176,10 @@ test('the index and the rounds answer every kind of query identically', async ()
     'flaky -tool:Edit',
     'category:reconstruction cost:>0.02 -tool:Edit since:30d',
     'nothingmatchesthisword',
+    // Hook text is the round's text as much as its prompt is.
+    '"request names"',
+    'has:hook drafts',
+    'tool:Bash -has:hook',
   ]
 
   for (const text of queries) {
