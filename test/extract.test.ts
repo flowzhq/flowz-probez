@@ -414,3 +414,17 @@ test('a call a hook refused is denied, and the refusal is an answer about that c
   )
   assert.match(refusal[0]!.text, /Blocked protected path/)
 })
+
+// --- what the harness copies ----------------------------------------------------------------------
+
+test('a copy of a request the harness sent is not the conversation, and changes nothing read from it', async () => {
+  // The same session, with an `api-request-blob` and an `api-request-shape` after every message:
+  // the prompt again with reminders around it, the call, and its result without a timestamp.
+  const COPIES = join(here, '..', '..', 'test', 'fixtures', 'request-copies-session.jsonl')
+  const copied = await extractSession(COPIES, 'hooked')
+  const plain = await extractSession(join(here, '..', '..', 'test', 'fixtures', 'hooks-session.jsonl'), 'hooked')
+  assert.deepEqual(copied, plain)
+  assert.equal(copied[0]?.user_text, 'Where is the draft saved?')
+  assert.equal(copied[0]?.tools[0]?.ms, 1000)
+  assert.deepEqual(new Set(copied.map((round) => round.task)), new Set([1]))
+})

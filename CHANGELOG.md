@@ -28,7 +28,16 @@ allow those numbers to be reused.
 - A call a hook refused is `error:denied`, like one a person or a permission rule refused, rather
   than `other`. It is not counted as a failure.
 - In the view, the hook answers about a call are listed under it whether or not it is open.
-- **The store is rebuilt on upgrade** (schema 12), so collected sessions gain both.
+- **The store is rebuilt on upgrade** (schema 13), so collected sessions gain both.
+
+### Fixed
+
+- **Claude Code's copies of its own requests are no longer read as the conversation.** Recent Claude
+  Code writes an `api-request-blob` (and `api-request-shape`) row beside each message: the request
+  as sent, with the prompt wrapped in its reminders, the calls, and the results, but no timestamp.
+  Read as messages, they showed a session's first prompt twice, opened tasks that never happened,
+  and blanked the duration, stderr and patch of every call whose result they repeated. Only the
+  conversation's own rows are read now, and the store is rebuilt on upgrade (schema 13).
 
 ## [0.9.2] - 2026-12-21
 

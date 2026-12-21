@@ -296,6 +296,12 @@ export async function extractSession(
       continue
     }
 
+    // Only the conversation's own rows are read. Claude Code also writes `api-request-blob` and
+    // `api-request-shape` rows: a copy of each request it sent, prompts, calls and results included,
+    // with no timestamp and none of a result's metadata. Read as messages, a copy doubled the prompt,
+    // opened tasks that never happened, and overwrote each call's duration, stderr and patch with
+    // the blanks it carries.
+    if (typeof record.type === 'string' && record.type !== 'user' && record.type !== 'assistant') continue
     const message = record.message
     if (!message || typeof message !== 'object') continue
     const msg = message as Json
