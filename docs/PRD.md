@@ -138,6 +138,7 @@ One JSON object per LLM round, appended to `~/.probez/projects/<project>/rounds.
 | `events[]` | The round's moments in order, so a timing question does not need a re-collect |
 | `mcp_server`, `mcp_tool`, `skill` | Name work a built-in tool table cannot place |
 | `user_text`, `text` | Classify the round's intent |
+| `hooks[]` | What Claude Code hooks added to the round's input, in full, with the call a tool hook was about: text the model read and the prompt does not show |
 | `darkened` | Set only on a round that arrived in a darkened export, so a reader knows the words are replaced and the figures are not. On the round rather than the manifest, because a `.jsonl` export has none |
 | `tools[].name`, `tools[].input` | Classify the operation and its target (code / tests / docs / config) |
 | `tools[].id`, `emitted_at`, `result_at` | Pair a call with its result, including across rounds |
@@ -777,3 +778,25 @@ would need evaluating is still not guessed at.
 
 **`flowzq` is a `graph` command out of the box,** beside `codeql` and `semgrep`. Its old name, `q`,
 stays out of the shipped table because other tools share it; a local entry still covers it.
+
+## v0.9.2 · What a hook told the agent
+
+**A hook's answer is input, and it is recorded where it was read.** A Claude Code hook that returns
+`additionalContext` puts text in front of the model, which then reads it again on every turn after.
+The transcript keeps it as an attachment row with no message, which the extractor used to skip, so
+the text was paid for and never shown. Each answer is now a `hooks[]` entry on the round that read
+it: its event, the hook's name, the call it was about, its size, its text and when it arrived. A
+`PreToolUse` or `PostToolUse` answer comes back with the call's result, so it belongs to the round
+after the call; `tool_call_id` says which call, and that is where `probez round` and the view's
+inspector show it. `SessionStart` and `UserPromptSubmit` answers go with the prompt, and `probez
+task` lists them under what was asked.
+
+**Counted, searchable, and darkened like a prompt.** `round`, `task` and `session` give the number
+of answers and their characters beside the tokens, `find` indexes their text and filters on
+`has:hook` and `hook:<event>`, and a darkened export blanks the text and keeps the rest. The store is
+rebuilt from its session copies on upgrade (schema 11), so history already collected gains its hook
+answers without re-collecting.
+
+**A shell call reads as it was typed.** The commands view breaks a line only at `;` or a line break,
+with the `;` ending its line; a pipe, `&&` or `||` keeps its commands together, so copied rows paste
+back as a command line.
