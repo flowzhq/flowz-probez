@@ -189,6 +189,8 @@ const KIND_BY_NAME: Record<string, CommandKind> = {
   // general enough to mean the same thing on anyone's machine belong here; a repository's own
   // script is named in `<data-dir>/commands.json` instead. See `readCommandKinds`.
   codeql: 'graph', semgrep: 'graph', comby: 'graph', 'ast-grep': 'graph', 'sg': 'graph',
+  // flowz's query tool. Not `q`, its old name: that is a CSV-as-SQL tool and a DNS client too.
+  flowzq: 'graph',
 
   // read
   cat: 'read', head: 'read', tail: 'read', wc: 'read', less: 'read', more: 'read', jq: 'read',
