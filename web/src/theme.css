@@ -2843,9 +2843,6 @@ button.primary:hover {
 }
 
 .call-commands li {
-  display: grid;
-  grid-template-columns: 2.4em 1fr;
-  gap: 6px;
   padding: 3px 10px;
   font-family: var(--mono);
   font-size: 12px;
@@ -2859,8 +2856,4 @@ button.primary:hover {
 .call-commands code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.call-joiner {
-  text-align: right;
 }

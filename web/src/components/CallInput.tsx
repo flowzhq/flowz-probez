@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import type { ReactElement } from 'react'
 
-import { commandLine, splitCommand } from '../shell'
+import { commandLine, splitCommand, statements } from '../shell'
 
 /**
  * What a call was given, opened.
  *
  * A shell call reads by its commands: the description the agent gave it as a title, then one row
- * per command in the order they ran, each with what joined it to the one before. The JSON it was
+ * per line, cut where a `;` ends one and keeping it at the end, as the agent would have typed it. The JSON it was
  * stored as is one press away, since that is the record and the rows are a reading of it. Any
  * other call has nothing to cut, so it shows its input as it always has.
  */
@@ -18,7 +18,7 @@ export function CallInput({ input }: { input: unknown }): ReactElement {
   const json = <pre>{raw === undefined ? '(no input recorded)' : raw}</pre>
   if (line === null) return json
 
-  const parts = splitCommand(line)
+  const lines = statements(splitCommand(line))
   const description = (input as Record<string, unknown>).description
   return (
     <div className="call-input">
@@ -27,7 +27,7 @@ export function CallInput({ input }: { input: unknown }): ReactElement {
           <strong className="call-input-title">{description}</strong>
         ) : (
           <span className="muted">
-            {parts.length} {parts.length === 1 ? 'command' : 'commands'}
+            {lines.length} {lines.length === 1 ? 'command' : 'commands'}
           </span>
         )}
         <span style={{ flex: 1 }} />
@@ -44,24 +44,13 @@ export function CallInput({ input }: { input: unknown }): ReactElement {
         json
       ) : (
         <ol className="call-commands" aria-label="Commands">
-          {parts.map((part, at) => (
+          {lines.map((text, at) => (
             <li key={at}>
-              <span className="muted mono call-joiner" title={JOINER_MEANING[part.joiner ?? '']}>
-                {part.joiner ?? ''}
-              </span>
-              <code>{part.text}</code>
+              <code>{text}</code>
             </li>
           ))}
         </ol>
       )}
     </div>
   )
-}
-
-const JOINER_MEANING: Record<string, string> = {
-  ';': 'runs after the command before it',
-  '&&': 'runs only if the command before it succeeded',
-  '||': 'runs only if the command before it failed',
-  '|': 'reads the output of the command before it',
-  '&': 'runs alongside the command before it, which went to the background',
 }

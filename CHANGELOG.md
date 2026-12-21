@@ -13,6 +13,12 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Changed
+
+- In the view, a shell call's commands break into lines only at a `;` or a line break, and the `;`
+  ends its line, as it would be typed. A pipe, `&&` or `||` no longer starts a row, so
+  `git show --stat HEAD | head -120 ;` reads as one line, and copied rows paste as a command line.
+
 ## [0.9.1] - 2026-12-21
 
 ### Added
