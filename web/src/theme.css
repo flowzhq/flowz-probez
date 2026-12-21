@@ -2858,6 +2858,21 @@ button.primary:hover {
   overflow-wrap: anywhere;
 }
 
+.call-commands .tag {
+  margin-left: 8px;
+  font-family: var(--sans);
+  vertical-align: 1px;
+}
+
+/* The line a failed call's exit status came from. */
+.call-commands li.status-line {
+  box-shadow: inset 2px 0 0 var(--bad);
+}
+
+.call-commands .tag.bad {
+  border-color: var(--bad);
+}
+
 /* Hook answers: what a hook added beside the prompt, or beside a call's result. */
 .hooks {
   margin: 6px 0 0;

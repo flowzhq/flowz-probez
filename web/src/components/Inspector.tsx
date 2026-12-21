@@ -365,7 +365,11 @@ function Call({
       </button>
       {open ? (
         <>
-          <CallInput input={tool.input} />
+          {/* `nomatch` is a nonzero exit too: the line is worth pointing at even when it is benign. */}
+          <CallInput
+            input={tool.input}
+            exited={tool.is_error === true && (tool.error_kind === 'exit' || tool.error_kind === 'nomatch')}
+          />
           {/* Long strings are cut so a Write payload cannot dominate the store. Saying the full
               size keeps the cut honest rather than silent. */}
           {tool.input_chars > input.length ? (
