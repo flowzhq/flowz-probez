@@ -239,3 +239,16 @@ test('a program whose path has a space in it is named by its last segment', () =
   // A quote that never closes is not read past the end of the line.
   assert.deepEqual(names(`'/opt/my tools/q flows`), [])
 })
+
+test('a program named by a variable set earlier in the same line is named by its value', () => {
+  // Agents name a long tool path once and call `$Q` after it. `$Q` alone names nothing.
+  assert.deepEqual(names("cd /w/run_5; Q=../run_5.flowz-data/q; git show --stat HEAD | head -80; $Q flows --filter='a b'; $Q flow api/x"), ['cd', 'git show', 'head', 'q'])
+  assert.deepEqual(names("Q=/Users/me/run/47f8688_harness_2.flowz-data/q\n$Q flows --filter='news'; grep -rn body ."), ['q', 'grep'])
+  assert.deepEqual(names(`export Q='/Users/me/Library/Application Support/Flowz/q'; "$Q" uses foo`), ['export', 'q'])
+  assert.deepEqual(names('T=tools/bin/scanner && ${T} scan .'), ['scanner'])
+  // What the line does not say is still not guessed at.
+  assert.deepEqual(names('$Q flows'), [])
+  assert.deepEqual(names('Q=$(which q); $Q flows'), ['which'])
+  // A prefix assignment is for the command's environment; the shell expands $Q before it is set.
+  assert.deepEqual(names('Q=/opt/q $Q flows'), [])
+})
