@@ -138,7 +138,7 @@ One JSON object per LLM round, appended to `~/.probez/projects/<project>/rounds.
 | `events[]` | The round's moments in order, so a timing question does not need a re-collect |
 | `mcp_server`, `mcp_tool`, `skill` | Name work a built-in tool table cannot place |
 | `user_text`, `text` | Classify the round's intent |
-| `hooks[]` | What Claude Code hooks added to the round's input, in full, with the call a tool hook was about: text the model read and the prompt does not show |
+| `hooks[]` | What Claude Code hooks added to the round's input, in full, with the call a tool hook was about, why a session-start hook ran, and whether a hook refused the call: text the model read and the prompt does not show |
 | `darkened` | Set only on a round that arrived in a darkened export, so a reader knows the words are replaced and the figures are not. On the round rather than the manifest, because a `.jsonl` export has none |
 | `tools[].name`, `tools[].input` | Classify the operation and its target (code / tests / docs / config) |
 | `tools[].id`, `emitted_at`, `result_at` | Pair a call with its result, including across rounds |
@@ -800,3 +800,21 @@ answers without re-collecting.
 **A shell call reads as it was typed.** The commands view breaks a line only at `;` or a line break,
 with the `;` ending its line; a pipe, `&&` or `||` keeps its commands together, so copied rows paste
 back as a command line.
+
+## v0.9.3 · Why a hook ran, and the conversation without its copies
+
+**A session-start answer says why it ran.** Claude Code runs `SessionStart` hooks again after every
+compaction, so a long session reads the same briefing once per task. Each answer records its
+`trigger`, and `probez round`, `probez task` and the view label it `at startup`, `after compaction`,
+`after /clear` or `on resume`.
+
+**A call a hook refused is shown as refused.** A `PreToolUse` hook that blocks a call sends its
+message back in place of the result. That message is now a `hooks[]` entry about the call, marked
+`blocked`, and the call is `error:denied`, like a call a person or a permission rule refused; the
+view marks it `blocked by hook`.
+
+**Only the conversation is read.** Recent Claude Code writes a copy of each request beside the
+messages, without timestamps. Read as messages, the copies showed prompts twice, opened tasks that
+never happened, and blanked call durations, stderr and patches. They are skipped now, and the store
+is rebuilt from its session copies on upgrade (schema 13), so history already collected is
+corrected without re-collecting.
