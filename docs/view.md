@@ -89,7 +89,9 @@ task it happened in, with the trail or the question already open on the round it
 **A session** — the trace. Two rows over one axis: the phases the agent moved through, and the
 rounds themselves, each stacked by the work it did. Click a round to open it in full — what it was
 asked, what it said, and every tool call marked with the work it was counted as; the arrow keys walk
-to the next. Opening a call shows the arguments it was given, and **Show result** reads what came
+to the next. Opening a call shows the arguments it was given; a shell call shows them as its
+description and a row per command it chained, each with the `;`, `&&`, `||` or `|` that joined it,
+and **input** switches back to the arguments as recorded. **Show result** reads what came
 back out of the archived session — fetched when you ask for it, not when the page loads. A round
 also says how full the model's context window its input was — green to 20%, amber to 80%, red above
 it — and a round that followed an auto-compaction is drawn under a rule saying what was dropped and

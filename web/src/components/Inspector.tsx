@@ -6,6 +6,7 @@ import { orderOf, styleOf } from '../categories'
 import { failed } from '../errors'
 import { duration, percent, shortModel, tokens, when } from '../format'
 import { Spinner } from './Chrome'
+import { CallInput } from './CallInput'
 import type { ReactElement } from 'react'
 
 /**
@@ -337,7 +338,7 @@ function Call({
       </button>
       {open ? (
         <>
-          <pre>{input === undefined ? '(no input recorded)' : input}</pre>
+          <CallInput input={tool.input} />
           {/* Long strings are cut so a Write payload cannot dominate the store. Saying the full
               size keeps the cut honest rather than silent. */}
           {tool.input_chars > input.length ? (

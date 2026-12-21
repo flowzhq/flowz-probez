@@ -15,6 +15,9 @@ allow those numbers to be reused.
 
 ### Added
 
+- In the view, an opened shell call reads as its description and one row per command it chained,
+  each with the `;`, `&&`, `||` or `|` that joined it, instead of one line of JSON. A switch shows
+  the input as recorded.
 - `flowzq`, flowz's code-query tool, is a `graph` command out of the box, beside `codeql` and
   `semgrep`, so its queries count as graph use without a `commands.json` entry.
 
