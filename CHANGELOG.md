@@ -13,6 +13,15 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Added
+
+- **Which line a failed shell call's exit status came from.** A call that ran several commands
+  reports one status, and it is the last line's: the commands view now marks that line
+  `exit status from here`, rather than leaving a reader to guess which line failed. It marks nothing
+  where the command line alone cannot say (one line, a loop or `if`, a subshell, `set -e`, `exit`).
+- **`stderr hidden`** on a line that sends its stderr to `/dev/null`, since a failure there leaves
+  no message in the result to explain it.
+
 ## [0.9.3] - 2026-12-21
 
 ### Added

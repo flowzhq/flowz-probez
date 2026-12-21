@@ -120,3 +120,43 @@ export function commandLine(input: unknown): string | null {
   }
   return null
 }
+
+/** A part with its quoted text, `$(…)`, `${…}` and backticks taken out: what is left is syntax. */
+function bare(text: string): string {
+  return text
+    .replace(/'[^']*'|"(?:\\.|[^"\\])*"|`[^`]*`/g, '')
+    .replace(/\$\([^()]*\)|\$\{[^}]*\}/g, '')
+}
+
+/**
+ * Words that, opening a command, put the line outside the rule `statusLine` relies on: the parts of
+ * a compound command, whose `;`s are not top-level, and `exit` or `return`, which end the list
+ * before its last line.
+ */
+const COMPOUND = new Set(['if', 'then', 'elif', 'else', 'fi', 'for', 'select', 'while', 'until', 'do', 'done', 'case', 'esac', 'function', 'exit', 'return'])
+
+/**
+ * Which of `statements(parts)` a failed call's exit status came from, read off the command line.
+ *
+ * Lines are cut only at a top-level `;`, and a shell reports the status of the last list it ran, so
+ * the status is the last line's, whatever ran before it — `a ; b && c` failed in `b && c`, whichever
+ * of the two it was. It says nothing about the lines above, which may have failed as well. Null
+ * where there is nothing to point at (one line) and where the rule does not hold: a compound
+ * command, a subshell or group, `exit`, or `set -e`, which stops at the first failure instead.
+ */
+export function statusLine(parts: CommandPart[]): number | null {
+  const lines = statements(parts)
+  if (lines.length < 2) return null
+  for (const part of parts) {
+    const text = bare(part.text)
+    const first = /^\S+/.exec(text)?.[0] ?? ''
+    if (COMPOUND.has(first) || /[(){}]/.test(text)) return null
+    if (first === 'set' && /\s-\w*e/.test(text)) return null
+  }
+  return lines.length - 1
+}
+
+/** Whether a line sends its stderr to /dev/null, so a failure there leaves no message behind. */
+export function hidesErrors(line: string): boolean {
+  return /(?:2|&)>>?\s*\/dev\/null|>>?\s*\/dev\/null\s+2>&1/.test(bare(line))
+}

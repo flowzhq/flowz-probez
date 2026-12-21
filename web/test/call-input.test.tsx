@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 
 import { CallInput } from '../src/components/CallInput'
-import { commandLine, splitCommand, statements } from '../src/shell'
+import { commandLine, hidesErrors, splitCommand, statements, statusLine } from '../src/shell'
 
 /** A shell call opened in the inspector: its commands one per row, and its input one press away. */
 
@@ -88,4 +88,58 @@ test('a call that is not a shell call shows its input as it always has, with no 
   render(<CallInput input={{ file_path: 'src/cli.ts' }} />)
   expect(screen.queryByRole('group', { name: 'Show this call as' })).toBeNull()
   expect(document.querySelector('pre')?.textContent).toContain('"file_path": "src/cli.ts"')
+})
+
+// --- which line a failed call's exit status came from ---------------------------------------------
+
+const pinned = (line: string): number | null => statusLine(splitCommand(line))
+
+test('the exit status is pinned to the last line, since a shell reports the last list it ran', () => {
+  expect(pinned('git tag | head -5; which -a probez; npm view probez version 2>/dev/null')).toBe(2)
+  // `b && c` is one line, so the pin is right whichever of the two failed.
+  expect(pinned('a ; b && c')).toBe(1)
+  // Line breaks are `;` too, and a substitution's parentheses are not a subshell.
+  expect(pinned('ls -l $(which probez)\ngit status')).toBe(1)
+  expect(pinned('echo "${HOME}" ; echo "(not a subshell)"')).toBe(1)
+})
+
+test('nothing is pinned where there is one line, or where the last line need not decide the status', () => {
+  expect(pinned('make && make test')).toBeNull()
+  expect(pinned('for f in *; do wc -l $f; done')).toBeNull()
+  expect(pinned('if test -f x; then cat x; fi')).toBeNull()
+  expect(pinned('(cd web; npm test); echo done')).toBeNull()
+  expect(pinned('{ a; b; } > out; tail out')).toBeNull()
+  expect(pinned('set -euo pipefail; a; b')).toBeNull()
+  expect(pinned('a || exit 3; b')).toBeNull()
+  // `set` without -e, and a keyword only as an argument, change nothing.
+  expect(pinned('set -x; a; b')).toBe(2)
+  expect(pinned('echo done; git status')).toBe(1)
+})
+
+test('a line that sends stderr to /dev/null is told apart from one that only quotes it', () => {
+  expect(hidesErrors('npm view probez version 2>/dev/null')).toBe(true)
+  expect(hidesErrors('make &> /dev/null')).toBe(true)
+  expect(hidesErrors('make >/dev/null 2>&1')).toBe(true)
+  expect(hidesErrors('make 2>>/dev/null')).toBe(true)
+  expect(hidesErrors('make > /dev/null')).toBe(false)
+  expect(hidesErrors('make 2>&1 | tee log')).toBe(false)
+  expect(hidesErrors('echo "2>/dev/null"')).toBe(false)
+})
+
+test('a failed call marks the line its status came from, and any line that hid its errors', () => {
+  render(
+    <CallInput
+      exited
+      input={{ command: 'grep -n version package.json | head -3; which -a probez; npm view probez version 2>/dev/null' }}
+    />,
+  )
+  const rows = within(screen.getByRole('list', { name: 'Commands' })).getAllByRole('listitem')
+  expect(rows.map((row) => within(row).queryByText('exit status from here') !== null)).toEqual([false, false, true])
+  expect(rows.map((row) => within(row).queryByText('stderr hidden') !== null)).toEqual([false, false, true])
+})
+
+test('a call that did not fail points at no line, though a hidden stderr is still said', () => {
+  render(<CallInput input={{ command: 'ls; npm view probez version 2>/dev/null' }} />)
+  expect(screen.queryByText('exit status from here')).toBeNull()
+  expect(screen.getByText('stderr hidden')).toBeTruthy()
 })
