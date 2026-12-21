@@ -13,6 +13,8 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-21
+
 ### Added
 
 - **Why a session-start hook ran.** Claude Code runs `SessionStart` hooks again after every
@@ -28,7 +30,7 @@ allow those numbers to be reused.
 - A call a hook refused is `error:denied`, like one a person or a permission rule refused, rather
   than `other`. It is not counted as a failure.
 - In the view, the hook answers about a call are listed under it whether or not it is open.
-- **The store is rebuilt on upgrade** (schema 13), so collected sessions gain both.
+- **The store is rebuilt on upgrade** (schema 13), so collected sessions gain both, and the fix below.
 
 ### Fixed
 
@@ -37,7 +39,7 @@ allow those numbers to be reused.
   as sent, with the prompt wrapped in its reminders, the calls, and the results, but no timestamp.
   Read as messages, they showed a session's first prompt twice, opened tasks that never happened,
   and blanked the duration, stderr and patch of every call whose result they repeated. Only the
-  conversation's own rows are read now, and the store is rebuilt on upgrade (schema 13).
+  conversation's own rows are read now.
 
 ## [0.9.2] - 2026-12-21
 
@@ -2140,7 +2142,8 @@ First release.
   above them. Errors, result size and time belong to the call, which has one result and one
   duration, so every command in a multi-command call is charged the whole of it.
 
-[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/flowzhq/flowz-probez/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/flowzhq/flowz-probez/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/flowzhq/flowz-probez/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/flowzhq/flowz-probez/compare/v0.8.2...v0.9.0
