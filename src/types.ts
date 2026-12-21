@@ -71,6 +71,25 @@ export interface RoundEvent {
   tool_call_id?: string
 }
 
+/**
+ * Text a hook added to what the model read: the `additionalContext` a Claude Code hook returns.
+ *
+ * It reaches the model the way a prompt or a tool result does, and stays in the context for every
+ * turn after it, so it is input the round paid for and nothing else in the record shows. Kept in
+ * full, like `user_text`, since it is what the agent was told and is often why it did what it did.
+ */
+export interface HookAnswer {
+  /** The hook's event: `SessionStart`, `UserPromptSubmit`, `PreToolUse` or `PostToolUse`. */
+  event: string
+  /** The hook as the harness names it, e.g. `PreToolUse:Bash`. */
+  name: string | null
+  /** For `PreToolUse` and `PostToolUse`, the call the answer is about. Null for the others. */
+  tool_call_id: string | null
+  chars: number
+  text: string
+  ts: string | null
+}
+
 /** Which coding agent produced a session. Persisted as-is; the CLI aliases `claude-code` to `claude`. */
 export type AgentSource = 'claude-code' | 'cursor' | 'codex' | 'copilot' | 'pi' | 'opencode' | 'goose' | 'cline'
 
@@ -216,6 +235,13 @@ export interface Round {
   skill: string | null
   /** User text that prompted this round. Empty when the round was driven by tool results. */
   user_text: string
+  /**
+   * What hooks added to this round's input, in the order the session recorded it. A round receives
+   * an answer the way it receives a tool result: a `PostToolUse` answer about a call in the round
+   * before is input to this one. Absent when there were none, and on every source but Claude Code,
+   * whose transcripts are the only ones that record them.
+   */
+  hooks?: HookAnswer[]
   /** Assistant prose from this round, with tool calls and reasoning excluded. */
   text: string
   /** Size of the reasoning content. The reasoning itself is not recorded. */

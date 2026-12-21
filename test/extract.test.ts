@@ -348,3 +348,38 @@ test('a tool call in a subagent transcript pairs with its result', () => {
   assert.equal(read.name, 'Read')
   assert.equal(read.result_chars, 'export const CATEGORIES = []'.length)
 })
+
+// --- hook answers -------------------------------------------------------------------------------
+
+const HOOKS = join(here, '..', '..', 'test', 'fixtures', 'hooks-session.jsonl')
+const hooked = await extractSession(HOOKS, 'hooked')
+
+test('a hook answer is input to the round that read it, with the prompt or the tool result', () => {
+  const [ask, answer] = hooked
+  // The session-start answer and the prompt's arrive before the first round, which reads both.
+  assert.deepEqual(
+    ask?.hooks?.map((hook) => [hook.event, hook.tool_call_id, hook.text]),
+    [
+      ['SessionStart', null, 'Start every task at the flows.'],
+      ['UserPromptSubmit', null, 'Flows named for this request: drafts/save-draft, drafts/publish.'],
+    ],
+  )
+  // The answers about a call come back with its result, so the round after it reads them, and
+  // they name the call they were about.
+  assert.deepEqual(
+    answer?.hooks?.map((hook) => [hook.event, hook.name, hook.tool_call_id]),
+    [
+      ['PreToolUse', 'PreToolUse:Bash', 'toolu_q'],
+      ['PostToolUse', 'PostToolUse:Bash', 'toolu_q'],
+    ],
+  )
+  assert.equal(answer?.hooks?.[1]?.chars, 'Read only the lines the plan names.'.length)
+  assert.equal(answer?.hooks?.[1]?.ts, '2026-01-01T00:00:03.100Z')
+})
+
+test('a hook that only ran, adding nothing, is not an answer, and a round with none has no field', () => {
+  // The fixture's `hook_success` row is a hook having run; only `hook_additional_context` is text
+  // the model read.
+  assert.equal(hooked.flatMap((round) => round.hooks ?? []).length, 4)
+  assert.ok(rounds.every((round) => round.hooks === undefined))
+})

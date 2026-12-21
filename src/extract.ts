@@ -4,7 +4,8 @@ import { createInterface } from 'node:readline'
 import { isSubagent } from './agents/paths.js'
 import { errorKindOf } from './errors.js'
 import type { HeadHistory } from './git.js'
-import type { Compaction, Patch, Round, RoundEvent, ToolCall } from './types.js'
+import { readHook } from './hooks.js'
+import type { Compaction, HookAnswer, Patch, Round, RoundEvent, ToolCall } from './types.js'
 
 /** Strings longer than this in a tool's input are truncated. */
 const MAX_INPUT_STRING = 2000
@@ -184,6 +185,8 @@ interface Pending {
   text: string[]
   /** Time the person took, measured when their message arrived rather than when the round is built. */
   wait: number | null
+  /** What hooks added alongside that input, which the same round is the first to read. */
+  hooks: HookAnswer[]
 }
 
 /**
@@ -237,7 +240,7 @@ export async function extractSession(
   const byMsgId = new Map<string, Builder>()
   const toolById = new Map<string, { tool: ToolCall; emittedTs: number | null }>()
 
-  let pending: Pending = { events: [], text: [], wait: null }
+  let pending: Pending = { events: [], text: [], wait: null, hooks: [] }
   /** When the previous round last produced output, which is what a user message waits on. */
   let lastOutputTs: number | null = null
   let task = 0
@@ -269,6 +272,14 @@ export async function extractSession(
     // announcement a session makes of its own discontinuity is thrown away unparsed.
     if (record.type === 'system' && record.subtype === 'compact_boundary') {
       pendingCompaction = readCompaction(record, timestamp)
+      continue
+    }
+
+    // A hook's answer is a row of its own, with no message, so it is read above the guard that
+    // drops those too. It waits with the prompt and the tool results for the round that reads it.
+    const hook = readHook(record, timestamp)
+    if (hook !== null) {
+      pending.hooks.push(hook)
       continue
     }
 
@@ -321,6 +332,7 @@ export async function extractSession(
             mcp_tool: null,
             skill: null,
             user_text: pending.text.join('\n'),
+            ...(pending.hooks.length === 0 ? {} : { hooks: pending.hooks }),
             text: '',
             thinking_chars: 0,
             tools: [],
@@ -331,7 +343,7 @@ export async function extractSession(
           lastTs: ts,
           textParts: [],
         }
-        pending = { events: [], text: [], wait: null }
+        pending = { events: [], text: [], wait: null, hooks: [] }
         if (!inlineSub) pendingCompaction = null
         taskUsed = true
         byMsgId.set(id, builder)

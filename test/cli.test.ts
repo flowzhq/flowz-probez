@@ -2293,3 +2293,43 @@ test('a clear that cannot remove a project names it and why, keeps it, and exits
     holder.kill()
   }
 })
+
+test('hook answers show where the model read them, count beside the tokens, and are found by find', () => {
+  const env = makeSource(0)
+  const id = 'aaaaaaaa-0000-0000-0000-000000000000'
+  writeFileSync(
+    join(env.claudeDir, 'encoded-project-name', `${id}.jsonl`),
+    readFileSync(join(here, '..', '..', 'test', 'fixtures', 'hooks-session.jsonl'), 'utf8').replaceAll('/tmp/demo', inJson(env.project)),
+  )
+  assert.equal(collect(env).status, 0)
+
+  // The first round: the prompt, with what the two prompt hooks added under it, and the answers
+  // about its call beside that call, though the round after it is the one that read them.
+  const round = read(env, ['round', '1.0'])
+  assert.equal(round.status, 0, round.stderr)
+  assert.match(round.stdout, /reused\n  read 2 hook answers · 94 chars/)
+  assert.match(round.stdout, /SessionStart hook · 30 chars\n\s+Start every task at the flows\./)
+  assert.match(round.stdout, /UserPromptSubmit hook · 64 chars\n\s+Flows named for this request: drafts\/save-draft, drafts\/publish\./)
+  assert.match(round.stdout, /q flow drafts\/save-draft[\s\S]*PreToolUse hook · 45 chars[\s\S]*PostToolUse hook · 35 chars/)
+
+  // The task was given the prompt hooks as part of what it was asked.
+  const task = read(env, ['task', '1'])
+  assert.match(task.stdout, / · 4 hook answers · 174 chars · /)
+  assert.match(task.stdout, /asked\n\s+Where is the draft saved\?\n\n\s+SessionStart hook · 30 chars/)
+  assert.doesNotMatch(task.stdout, /asked[\s\S]*PostToolUse hook[\s\S]*ROUND/)
+
+  const session = read(env, ['session', 'aaaaaaaa'])
+  assert.match(session.stdout, / · 4 hook answers · 174 chars/)
+  const json = JSON.parse(read(env, ['sessions', '--json']).stdout) as Array<{ hooks: number; hook_chars: number }>
+  assert.deepEqual([json[0]?.hooks, json[0]?.hook_chars], [4, 174])
+
+  // Found by its text, and by whether and which hook answered.
+  const found = (query: string): number =>
+    (JSON.parse(run(['find', query, env.project, '--data-dir', env.dataDir, '--json']).stdout) as { totals: { rounds: number } })
+      .totals.rounds
+  assert.equal(found('has:hook "drafts/publish"'), 1)
+  assert.equal(found('hook:UserPromptSubmit'), 1)
+  assert.equal(found('hook:posttooluse'), 1)
+  assert.equal(found('has:hook'), 2)
+  assert.equal(found('model:opus -has:hook'), 0)
+})

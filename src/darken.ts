@@ -345,6 +345,9 @@ export function darkenRound(tokens: Tokens, round: Round): Round {
     mcp_tool: round.mcp_tool === null ? null : token(tokens, 'mcp', round.mcp_tool),
     skill: round.skill === null ? null : token(tokens, 'skill', round.skill),
     user_text: round.user_text === '' ? '' : DARK,
+    // What a hook told the model is project text like the prompt it came with. Its size, event and
+    // the call it was about stay, so a darkened store still counts what hooks cost.
+    ...(round.hooks === undefined ? {} : { hooks: round.hooks.map((hook) => ({ ...hook, text: DARK })) }),
     text: round.text === '' ? '' : DARK,
     tools: round.tools.map((tool) => darkenTool(tokens, tool)),
     // A person's name. Tokened like the rest, so the people in one export can still be told apart

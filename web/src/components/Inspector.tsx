@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { api } from '../api'
-import type { Label, ResultPayload, RoundPayload, ToolCall } from '../api'
+import type { HookAnswer, Label, ResultPayload, RoundPayload, ToolCall } from '../api'
 import { orderOf, styleOf } from '../categories'
 import { failed } from '../errors'
 import { duration, percent, shortModel, tokens, when } from '../format'
@@ -97,7 +97,9 @@ export function Inspector({
     )
   }
 
-  const { round: it, labels, context_share: fill } = payload
+  const { round: it, labels, context_share: fill, tool_hooks: toolHooks } = payload
+  const received = it.hooks ?? []
+  const promptHooks = received.filter((hook) => hook.tool_call_id === null)
   const errors = it.tools.filter(failed).length
 
   const compaction = it.compaction
@@ -161,6 +163,15 @@ export function Inspector({
         {it.thinking_chars > 0 ? (
           <span className="muted num">{tokens(it.thinking_chars)} chars reasoning</span>
         ) : null}
+        {received.length === 0 ? null : (
+          <span
+            className="muted num"
+            title="Text hooks added to this round's input: with the prompt, or with the result of a call in the round before."
+          >
+            read {received.length} hook answer{received.length === 1 ? '' : 's'} ·{' '}
+            {received.reduce((sum, hook) => sum + hook.chars, 0).toLocaleString('en-US')} chars
+          </span>
+        )}
         {errors > 0 ? <span className="bad">{errors} failed</span> : null}
         <span className="spacer" style={{ flex: 1 }} />
         <span className="muted">{when(it.ts)}</span>
@@ -174,10 +185,13 @@ export function Inspector({
       <div className="inspector-body">
         <Labels labels={labels} />
 
-        {it.user_text.trim() === '' ? null : (
+        {it.user_text.trim() === '' && promptHooks.length === 0 ? null : (
           <div>
             <h2>Asked</h2>
-            <div className="asked">{it.user_text.trim()}</div>
+            {it.user_text.trim() === '' ? null : <div className="asked">{it.user_text.trim()}</div>}
+            {/* What session-start and prompt hooks put beside the prompt: the model read it as part
+                of what it was asked. */}
+            <Hooks hooks={promptHooks} />
           </div>
         )}
 
@@ -219,6 +233,7 @@ export function Inspector({
                 session={it.session}
                 tool={tool}
                 labels={labels.filter((label) => label.call === at)}
+                hooks={toolHooks.filter((hook) => hook.tool_call_id === tool.id)}
               />
             ))
           )}
@@ -293,11 +308,14 @@ function Call({
   session,
   tool,
   labels,
+  hooks,
 }: {
   slug: string
   session: string
   tool: ToolCall
   labels: Label[]
+  /** What hooks said about this call, which the model read with its result. */
+  hooks: HookAnswer[]
 }): ReactElement {
   const [open, setOpen] = useState(false)
   const input = JSON.stringify(tool.input, null, 2)
@@ -318,6 +336,11 @@ function Call({
             plainly, since it is the detail and not the alarm — the way the CLI's round line prints
             `✗` and the kind as separate things. */}
         {failed(tool) ? <span className="bad">failed</span> : null}
+        {hooks.length === 0 ? null : (
+          <span className="muted num" title="Hooks added text about this call, read with its result.">
+            {hooks.length} hook{hooks.length === 1 ? '' : 's'}
+          </span>
+        )}
         {tool.error_kind === null ? null : <span className="muted">{tool.error_kind}</span>}
         {/* The harness flag above says the call was accepted. These say what it did. */}
         {tool.interrupted === true ? <span className="bad">interrupted</span> : null}
@@ -348,6 +371,7 @@ function Call({
             </p>
           ) : null}
           <Result slug={slug} session={session} tool={tool} />
+          <Hooks hooks={hooks} />
         </>
       ) : null}
     </div>
@@ -498,4 +522,30 @@ function summarize(input: unknown): string {
     if (typeof value === 'string' && value !== '') return value.replace(/\s+/g, ' ')
   }
   return ''
+}
+
+/** The label a hook answer is shown under, as the CLI prints it. */
+export function hookLabel(hook: HookAnswer): string {
+  return `${hook.event} hook · ${hook.chars.toLocaleString('en-US')} chars`
+}
+
+/**
+ * Hook answers, each folded under its label. An answer can run to thousands of characters and is
+ * repeated every session, so the label (which hook, and how much) comes first and the text on
+ * request.
+ */
+function Hooks({ hooks }: { hooks: HookAnswer[] }): ReactElement | null {
+  if (hooks.length === 0) return null
+  return (
+    <ul className="hooks" aria-label="Hook answers">
+      {hooks.map((hook, at) => (
+        <li key={at}>
+          <details className="hook">
+            <summary title={hook.name ?? hook.event}>{hookLabel(hook)}</summary>
+            <pre className="hook-text">{hook.text}</pre>
+          </details>
+        </li>
+      ))}
+    </ul>
+  )
 }

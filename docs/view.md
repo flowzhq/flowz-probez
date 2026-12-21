@@ -93,7 +93,11 @@ to the next. Opening a call shows the arguments it was given; a shell call shows
 description and a line per command it chained, cut where a `;` (or a line break) ends one and
 keeping the `;` at the end of its line; a pipe, `&&` or `||` keeps its commands together on one line,
 and copying the rows gives back a command line you can paste. **input** switches back to the
-arguments as recorded. **Show result** reads what came back out of the archived session — fetched when you ask for it, not when the page loads. A round
+arguments as recorded. **Show result** reads what came back out of the archived session — fetched
+when you ask for it, not when the page loads. What a Claude Code hook added is shown where the model
+read it, folded under its event and size: a session-start or prompt hook's answer under **Asked**, a
+tool hook's under the call it was about, and the round counts the answers it read beside its tokens.
+A round
 also says how full the model's context window its input was — green to 20%, amber to 80%, red above
 it — and a round that followed an auto-compaction is drawn under a rule saying what was dropped and
 how long it took.

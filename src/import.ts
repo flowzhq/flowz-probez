@@ -1,6 +1,6 @@
 import { isRoundSource, sourceFromAlias } from './agents/paths.js'
 import { isErrorKind } from './errors.js'
-import type { Compaction, Patch, Round, RoundEvent, RoundSource, ToolCall } from './types.js'
+import type { Compaction, HookAnswer, Patch, Round, RoundEvent, RoundSource, ToolCall } from './types.js'
 
 /**
  * Reading a project someone else exported.
@@ -140,6 +140,31 @@ function eventOf(value: unknown): RoundEvent | null {
   return event
 }
 
+/** A round's hook answers, as a field to spread: absent when there are none, as collect writes it. */
+function hooksOf(value: unknown): { hooks?: HookAnswer[] } {
+  const hooks = list(value)
+    .map(hookOf)
+    .filter((hook): hook is HookAnswer => hook !== null)
+  return hooks.length === 0 ? {} : { hooks }
+}
+
+/** A hook answer from somebody's file. One with no event or no text says nothing and is dropped. */
+function hookOf(value: unknown): HookAnswer | null {
+  if (!value || typeof value !== 'object') return null
+  const h = value as Record<string, unknown>
+  const event = strOrNull(h.event)
+  const text = str(h.text)
+  if (event === null || text === '') return null
+  return {
+    event,
+    name: strOrNull(h.name),
+    tool_call_id: strOrNull(h.tool_call_id),
+    chars: typeof h.chars === 'number' ? num(h.chars) : text.length,
+    text,
+    ts: strOrNull(h.ts),
+  }
+}
+
 /**
  * One record from the file, as a round of the current schema.
  *
@@ -211,6 +236,7 @@ export function normalizeRound(value: unknown): Round | null {
     mcp_tool: strOrNull(r.mcp_tool),
     skill: strOrNull(r.skill),
     user_text: str(r.user_text),
+    ...hooksOf(r.hooks),
     text: str(r.text),
     thinking_chars: num(r.thinking_chars),
     tools: list(r.tools).map(toolOf),

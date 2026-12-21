@@ -260,3 +260,19 @@ test('an import from a different sender sits beside the local project of that na
   assert.notEqual(mine.slug, theirs.slug)
   assert.equal((await listStored(dir)).length, 2)
 })
+
+test('hook answers survive the trip, and a malformed one is dropped rather than half-kept', () => {
+  const hook = {
+    event: 'PostToolUse',
+    name: 'PostToolUse:Bash',
+    tool_call_id: 'toolu_1',
+    chars: 35,
+    text: 'Read only the lines the plan names.',
+    ts: '2026-08-01T10:00:02.000Z',
+  }
+  const raw = JSON.parse(JSON.stringify(round({ hooks: [hook] }))) as Record<string, unknown>
+  raw.hooks = [hook, { event: 'PreToolUse' }, { text: 'no event' }, 'nonsense']
+  assert.deepEqual(parseExport(JSON.stringify(raw)).rounds[0]?.hooks, [hook])
+  // None at all is no field, as collect writes it.
+  assert.equal(parseExport(JSON.stringify(round())).rounds[0]?.hooks, undefined)
+})

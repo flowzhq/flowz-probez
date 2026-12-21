@@ -161,7 +161,8 @@ this file before sending one anywhere.
 are salted with bytes generated for that export and thrown away, so they are one-way and two exports
 of the same project share none of them.
 
-*Replaced with `****`:* the prompt of every round, and the assistant's prose.
+*Replaced with `****`:* the prompt of every round, the assistant's prose, and the text of every hook
+answer. A hook answer keeps its event, its size and the call it was about.
 
 *Replaced with a token:* every file path, every shell command's arguments, every search term and
 pattern, MCP server, MCP tool and skill names, the name of any command probez's own table does not
@@ -197,8 +198,9 @@ dashboard to leave running on a shared machine.
 `--data-dir` or `PROBEZ_DATA_DIR`. Nothing is written outside it, and the source session files are
 only ever read.
 
-**What is recorded, in `rounds.jsonl`:** prompts, assistant messages, tool names, and tool inputs,
-which include file paths and shell commands. Prompts and assistant text are stored in full; in a
+**What is recorded, in `rounds.jsonl`:** prompts, assistant messages, what Claude Code hooks added to
+the conversation, tool names, and tool inputs, which include file paths and shell commands. Prompts,
+assistant text and hook answers are stored in full; in a
 tool input, individual strings over 2,000 characters are cut to the first 200 plus a length marker,
 which a command line essentially never reaches. Tool *outputs* and reasoning text are recorded as
 character counts only. What probez keeps about a result stays counts: how many characters it
@@ -214,7 +216,8 @@ these copies are permanent.
 **And two derived files beside them.** `analysis.jsonl` holds what each round was counted as, which
 is labels and numbers and no text. `search.jsonl` is the index `probez find` is answered from, and
 it is worth naming here because of what is in it: alongside a column per field, it holds an inverted
-index of the *words* of every prompt, every assistant message, every shell command and every path —
+index of the *words* of every prompt, every assistant message, every hook answer, every shell command
+and every path —
 each word once, with the rounds it appears in. It is not the text back again, and it cannot be read
 back as sentences, but anyone holding it can tell which words you and the agent used. It is written
 under the same owner-only mode as the rest of the store, it goes when the project goes, and deleting

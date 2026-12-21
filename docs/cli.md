@@ -47,6 +47,14 @@ Codex, Copilot, or all). On the read commands — `sessions`, `tasks`, `rounds`,
 discovery. `source:claude` is that filter in a query, and matches persisted `claude-code`. `--json`
 works everywhere. `probez --help` lists every flag under the command it belongs to.
 
+**What a hook told the agent is shown where the agent read it.** A Claude Code hook that returns
+`additionalContext` adds text the model reads beside the prompt or a tool result, and keeps reading
+on every turn after. `probez round` prints a `SessionStart` or `UserPromptSubmit` answer under the
+prompt and a `PreToolUse` or `PostToolUse` answer under the call it was about, each labelled with
+its event and size; `probez task` lists the prompt's under `asked`; and `round`, `task` and
+`session` count them beside the tokens when there are any. `find` searches their text, and
+`has:hook` and `hook:UserPromptSubmit` filter on them.
+
 Cursor needs `probez hook --install` before its rounds have tokens, and a few sources estimate or
 lack some counts: see [Sources](sources.md).
 
@@ -100,7 +108,7 @@ $ probez session probez b96ebc15 --limit 3
 
   probez  ~/Dev/workspace/probez
 
-  session b96ebc15  ·  5 tasks · 74 rounds · 11.2M in · 61.6K out · 2 tool errors · Oct 11 – Oct 13, 2026
+  session b96ebc15  ·  5 tasks · 74 rounds · 11.2M in · 61.6K out · 11 hook answers · 15.4K chars · 2 tool errors · Oct 11 – Oct 13, 2026
 
   TASK         ROUNDS       IN     OUT     TIME  WORK       FROM     ASKED
   b96ebc15#1       13     1.1M   33.5K     5.2m  Recon 56%  df3a1c1  look at the probez app a…
@@ -202,8 +210,9 @@ Every table above answers one question through a fixed hole — one flag per fie
 combine two of them. `probez find` is the other direction: one grammar over the whole record, so a
 question that crosses two levels can be written down.
 
-Bare words are free text, over the prompts, the prose, the commands and the paths. A `key:value`
-filters, `-` negates, one after another means and, `OR` is the other one, and brackets regroup.
+Bare words are free text, over the prompts, the prose, what hooks added, the commands and the paths.
+A `key:value` filters, `-` negates, one after another means and, `OR` is the other one, and brackets
+regroup.
 
 ```console
 $ probez find 'category:reconstruction cost:>0.20 -tool:Read' probez
