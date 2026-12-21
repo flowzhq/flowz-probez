@@ -744,3 +744,21 @@ deleted whatever was writing to it when it went.
 **Trails and questions moved behind `probez view --debug`.** They are probez reading its own
 reading, useful for working on the classifier and slow to compute, so the default view neither
 computes nor shows them. The `trails`, `questions` and `explain` commands are unchanged.
+
+## v0.9.0 · Node 22, and releases built where anyone can see them
+
+**Node 22 or later.** Node 20 reached end of life in April 2026, so 0.9.0 requires Node 22 and is
+tested on 22, 24 and 26, on Linux, macOS and Windows. That is the reason this is a minor version
+rather than a patch: nothing a command prints changed, but an install on Node 20 stops working.
+
+**A release is published from CI, not from a laptop.** Pushing a `vX.Y.Z` tag runs
+`.github/workflows/release.yml`, which checks that the tag, `package.json`, the lockfile and the
+changelog agree, runs the tests, publishes with npm provenance and opens a GitHub Release from the
+changelog section. See [ADR 0005](adr/0005-publish-from-ci.md).
+
+**The reference moved out of the README.** The README is a front page; sources, the view, the CLI,
+your data and the security model each have a page under `docs/`, moved unchanged.
+
+**A program called by a path with a space in it is named after the program.** Tools installed under
+`Application Support` or `Program Files` and run by their full path, quoted or escaped, were named
+after a fragment of the path, so a kind set for them in `commands.json` never applied.
