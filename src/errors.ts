@@ -46,7 +46,7 @@ export const ERROR_MEANING: Record<ErrorKind, string> = {
   nomatch: 'a search or comparison found nothing, which is an answer rather than a failure',
   limit: 'the call hit a tool ceiling: too big, too many tokens, wrong kind of thing',
   schema: "the model's structured output did not satisfy its schema",
-  denied: 'the call was refused before it ran, by a person or by a permission rule',
+  denied: 'the call was refused before it ran, by a person, a permission rule or a hook',
   remote: 'an MCP server, a browser or a network call failed',
   other: 'recognised as a failure, but not as any particular kind',
 }
@@ -137,7 +137,9 @@ export function errorKindOf(
     // silently reclassify every refusal in the store as `other`.
     /^The user (?:doesn['\u2019]t|does not) want/.test(text) ||
     /tool use was rejected/i.test(text) ||
-    /^Permission (?:for this action was )?denied/i.test(text)
+    /^Permission (?:for this action was )?denied/i.test(text) ||
+    // A hook refusing it. The harness may wrap it, so the wrapper is looked through.
+    /^(?:<tool_use_error>)?(?:PreToolUse|PostToolUse)(?::\S+)? hook (?:blocking )?error/.test(text)
   ) {
     return 'denied'
   }

@@ -200,12 +200,15 @@ only ever read.
 
 **What is recorded, in `rounds.jsonl`:** prompts, assistant messages, what Claude Code hooks added to
 the conversation, tool names, and tool inputs, which include file paths and shell commands. Prompts,
-assistant text and hook answers are stored in full; in a
+assistant text and hook answers are stored in full — including the message of a hook that refused
+a call, which Claude Code returns as that call's result and is the one piece of a result probez
+keeps as text; in a
 tool input, individual strings over 2,000 characters are cut to the first 200 plus a length marker,
 which a command line essentially never reaches. Tool *outputs* and reasoning text are recorded as
 character counts only. What probez keeps about a result stays counts: how many characters it
 returned, how many it wrote to stderr, whether it was cut short, and how many lines and files an
-edit changed. No output body, no diff text, and no file path from a result is stored.
+edit changed. No output body other than a hook's refusal, no diff text, and no file path from a
+result is stored.
 
 **But the store holds more than that.** A verbatim copy of each original session file is kept next
 to `rounds.jsonl`, and that copy does contain the full reasoning text and the full tool outputs the

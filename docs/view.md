@@ -96,7 +96,9 @@ and copying the rows gives back a command line you can paste. **input** switches
 arguments as recorded. **Show result** reads what came back out of the archived session — fetched
 when you ask for it, not when the page loads. What a Claude Code hook added is shown where the model
 read it, folded under its event and size: a session-start or prompt hook's answer under **Asked**, a
-tool hook's under the call it was about, and the round counts the answers it read beside its tokens.
+tool hook's under the call it was about — listed under the call whether or not it is open — and the
+round counts the answers it read beside its tokens. A session-start answer says why the hook ran,
+since it runs again after each compaction, and a call a hook refused is marked `blocked by hook`.
 A round
 also says how full the model's context window its input was — green to 20%, amber to 80%, red above
 it — and a round that followed an auto-compaction is drawn under a rule saying what was dropped and

@@ -52,6 +52,58 @@ export function readHook(record: Record<string, unknown>, ts: string | null): Ho
 }
 
 /**
+ * Why a `SessionStart` hook is running, read off the row that records the run.
+ *
+ * Each run of a hook is a `hook_success` row named `SessionStart:startup`, `:resume`, `:clear` or
+ * `:compact`, and the answer it produced follows it a few rows on. The answer's own row is named
+ * plain `SessionStart`, so the run is the only place the reason is written down. Null for any
+ * other row.
+ */
+export function readSessionStartTrigger(record: Record<string, unknown>): string | null {
+  if (record.type !== 'attachment') return null
+  const raw = record.attachment
+  if (!raw || typeof raw !== 'object') return null
+  const attachment = raw as Record<string, unknown>
+  if (attachment.type !== 'hook_success' || attachment.hookEvent !== 'SessionStart') return null
+  const name = attachment.hookName
+  if (typeof name !== 'string') return null
+  const match = /^SessionStart:(\w+)$/.exec(name)
+  return match === null ? null : match[1]!
+}
+
+/**
+ * A call a hook refused, read from the result the refusal became.
+ *
+ * Claude Code writes `PreToolUse:Write hook error: [<command>]: <message>` as the call's result, so
+ * the model reads the hook's message where it expected output. That is the hook answering, and it
+ * is recorded as an answer about the call, marked `blocked`. Null for any other result.
+ */
+export function readHookBlock(
+  body: string,
+  callId: string,
+  ts: string | null,
+): HookAnswer | null {
+  const text = body.trim().replace(/^<tool_use_error>([\s\S]*)<\/tool_use_error>$/, '$1').trim()
+  const match = /^((PreToolUse|PostToolUse)(?::[^\s]+)?) hook (?:blocking )?error/.exec(text)
+  if (match === null) return null
+  return { event: match[2]!, name: match[1]!, tool_call_id: callId, chars: text.length, text, ts, blocked: true }
+}
+
+/** Why a `SessionStart` hook ran, in words: `after compaction`, or null when nothing says. */
+export function hookTriggerWords(hook: HookAnswer, compacted: boolean): string | null {
+  if (hook.event !== 'SessionStart') return null
+  const trigger = hook.trigger ?? (compacted ? 'compact' : null)
+  return trigger === null ? null : (TRIGGER_WORDS[trigger] ?? trigger)
+}
+
+const TRIGGER_WORDS: Record<string, string> = {
+  startup: 'at startup',
+  resume: 'on resume',
+  clear: 'after /clear',
+  compact: 'after compaction',
+}
+
+/**
  * Every tool-call answer in a session, by the call it is about.
  *
  * An answer about a call arrives with that call's result, so it is input to the round after the one

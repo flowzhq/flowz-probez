@@ -13,6 +13,23 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Added
+
+- **Why a session-start hook ran.** Claude Code runs `SessionStart` hooks again after every
+  compaction, so a long session reads the same briefing several times. Each answer now records its
+  `trigger` and is labelled `at startup`, `after compaction`, `after /clear` or `on resume`; an
+  import from before this is labelled from the compaction its round followed.
+- **A call a hook refused.** A `PreToolUse` hook that blocks a call is recorded as an answer about
+  it, marked `blocked`, with the message the model got back in place of a result. `probez round`
+  shows it under the call, and the view marks the call `blocked by hook`.
+
+### Changed
+
+- A call a hook refused is `error:denied`, like one a person or a permission rule refused, rather
+  than `other`. It is not counted as a failure.
+- In the view, the hook answers about a call are listed under it whether or not it is open.
+- **The store is rebuilt on upgrade** (schema 12), so collected sessions gain both.
+
 ## [0.9.2] - 2026-12-21
 
 ### Added

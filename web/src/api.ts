@@ -509,6 +509,10 @@ export interface HookAnswer {
   chars: number
   text: string
   ts: string | null
+  /** Why a SessionStart hook ran: `startup`, `resume`, `clear` or `compact`. */
+  trigger?: string
+  /** The hook refused the call; its message was the call's result. */
+  blocked?: true
 }
 
 export interface Label {
