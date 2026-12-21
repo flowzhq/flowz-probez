@@ -13,6 +13,8 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-21
+
 ### Added
 
 - **What a Claude Code hook told the agent.** The `additionalContext` a `SessionStart`,
@@ -2112,7 +2114,8 @@ First release.
   above them. Errors, result size and time belong to the call, which has one result and one
   duration, so every command in a multi-command call is charged the whole of it.
 
-[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/flowzhq/flowz-probez/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/flowzhq/flowz-probez/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/flowzhq/flowz-probez/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/flowzhq/flowz-probez/compare/v0.8.1...v0.8.2
