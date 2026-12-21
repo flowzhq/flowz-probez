@@ -34,6 +34,9 @@ allow those numbers to be reused.
   from the session total by output share, as the README says.
 - A project is found by the path you name even when its sessions recorded that path unresolved:
   through a symlink, or on Windows under an 8.3 short name such as `C:\Users\RUNNER~1`.
+- A command run by a quoted or escaped path with a space in it, such as
+  `'~/Library/Application Support/Flowz/q' flows`, is named after its program (`q`) rather than
+  `Application`, so a kind set for it in `commands.json` applies.
 
 ## [0.8.2] - 2026-11-23
 

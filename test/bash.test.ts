@@ -225,3 +225,17 @@ test('waiting is not work on the machine', () => {
   assert.equal(kind('ps aux'), 'proc')
   assert.equal(kind('kill -9 4821'), 'proc')
 })
+
+test('a program whose path has a space in it is named by its last segment', () => {
+  // Quoted or escaped, the shell reads one word; splitting on the space named these `Application`,
+  // or nothing at all.
+  assert.deepEqual(names(`'/Users/me/Library/Application Support/Flowz/q' flows --filter='a|b'`), ['q'])
+  assert.deepEqual(names('"C:/Program Files/Tool/bin/scanner" scan .'), ['scanner'])
+  assert.deepEqual(names('/Users/me/Library/Application\\ Support/Flowz/q uses foo'), ['q'])
+  assert.deepEqual(names(`cd /repo && '/opt/my tools/q' line-to-flow src/a.ts:3`), ['cd', 'q'])
+  assert.deepEqual(names(`sudo '/opt/my tools/check.sh' --fix`), ['check.sh'])
+  // A quoted path with no space in it is the same program as the bare one.
+  assert.deepEqual(names(`'/usr/local/bin/probez' collect`), ['probez'])
+  // A quote that never closes is not read past the end of the line.
+  assert.deepEqual(names(`'/opt/my tools/q flows`), [])
+})
