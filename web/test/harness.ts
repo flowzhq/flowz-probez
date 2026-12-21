@@ -68,8 +68,8 @@ export interface App {
   close(): Promise<void>
 }
 
-/** A store holding one collected project, built from the fixture. */
-export async function makeStore(): Promise<{ dataDir: string; claudeDir: string; slug: string }> {
+/** A store holding one collected project, built from a session fixture (the shared one by default). */
+export async function makeStore(fixture = FIXTURE): Promise<{ dataDir: string; claudeDir: string; slug: string }> {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'probez-web-test-')))
   const claudeDir = join(root, 'claude')
   const dataDir = join(root, 'data')
@@ -80,7 +80,7 @@ export async function makeStore(): Promise<{ dataDir: string; claudeDir: string;
   mkdirSync(dataDir, { recursive: true })
   // The same rewrite the server tests make: the fixture's working directory, as JSON would spell it.
   const cwd = JSON.stringify(project).slice(1, -1)
-  writeFileSync(join(sourceDir, `${SESSION}.jsonl`), readFileSync(FIXTURE, 'utf8').replaceAll('/tmp/demo', cwd))
+  writeFileSync(join(sourceDir, `${SESSION}.jsonl`), readFileSync(fixture, 'utf8').replaceAll('/tmp/demo', cwd))
 
   const [found] = await discoverClaudeProjects(claudeDir)
   if (found === undefined) throw new Error('the fixture was not discovered')

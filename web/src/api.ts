@@ -492,10 +492,23 @@ export interface Round {
   mcp_tool: string | null
   skill: string | null
   user_text: string
+  /** What hooks added to this round's input. Absent when none did. */
+  hooks?: HookAnswer[]
   text: string
   thinking_chars: number
   tools: ToolCall[]
   events: RoundEvent[]
+}
+
+/** Text a Claude Code hook added to what the model read. Mirrors `HookAnswer` in src/types.ts. */
+export interface HookAnswer {
+  event: string
+  name: string | null
+  /** The call a PreToolUse or PostToolUse answer was about. */
+  tool_call_id: string | null
+  chars: number
+  text: string
+  ts: string | null
 }
 
 export interface Label {
@@ -615,6 +628,8 @@ export interface RoundPayload {
   labels: Label[]
   /** How full the model's window this round's input was, 0 to 1. Null when the window is unknown. */
   context_share: number | null
+  /** What hooks said about this round's calls, which the round after it read. */
+  tool_hooks: HookAnswer[]
 }
 
 export interface ToolsPayload {

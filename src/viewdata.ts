@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { parentSession, safeSessionFilename } from './agents/paths.js'
 import { discoverProjects, mergeCopilotVsSessions } from './discover.js'
 import { failed } from './errors.js'
+import { hooksByCall } from './hooks.js'
 import {
   analysisRecords,
   categoryTally,
@@ -95,7 +96,7 @@ import { buildIndex, FACETS, indexFile, isFacet, SearchIndex } from './searchind
 import { applyClear, planClear } from './store.js'
 import type { ClearPlan, ClearResult } from './store.js'
 import { contextShare, resolveModel } from './models.js'
-import type { Round, ToolCall } from './types.js'
+import type { HookAnswer, Round, ToolCall } from './types.js'
 
 /**
  * What `view` answers with, one shape per screen.
@@ -298,6 +299,12 @@ export interface RoundPayload {
    * stored schema by hand, and a second copy of the model list is a second thing to keep current.
    */
   context_share: number | null
+  /**
+   * What hooks said about this round's calls. A tool hook's answer comes back with the call's
+   * result, so it is stored on the round that read it, the next one; the page shows it under the
+   * call it was about, and this is where it gets them.
+   */
+  tool_hooks: HookAnswer[]
 }
 
 export interface ToolsPayload {
@@ -846,7 +853,14 @@ export async function roundPayload(
     // Each round is labelled on its own, so this one needs nothing from the rest of the project.
     labels: labelRounds([found]).get(found) ?? [],
     context_share: contextShare(found),
+    tool_hooks: callHooks(rounds.filter((candidate) => candidate.session === session), found),
   }
+}
+
+/** The hook answers about `round`'s calls, from wherever in its session they were read. */
+function callHooks(session: Round[], round: Round): HookAnswer[] {
+  const byCall = hooksByCall(session)
+  return round.tools.flatMap((tool) => (tool.id === null ? [] : byCall.get(tool.id) ?? []))
 }
 
 /**

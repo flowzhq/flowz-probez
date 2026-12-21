@@ -22,6 +22,8 @@ allow those numbers to be reused.
   prompt hooks under `asked`, and `round`, `task` and `session` count the answers and their
   characters beside the tokens; sessions and tasks carry `hooks` and `hook_chars` in `--json`.
 - `find` searches hook text, with `has:hook` and `hook:<event>` to filter on it.
+- The view's round inspector shows the same answers: prompt hooks under **Asked**, tool hooks under
+  their call, each folded under its event and size, with the round's count beside its tokens.
 
 ### Changed
 
