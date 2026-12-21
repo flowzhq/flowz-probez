@@ -85,6 +85,25 @@ export function splitCommand(source: string): CommandPart[] {
 }
 
 /**
+ * The parts as lines, the way a person would write them out: a line ends at a `;`, which stays on
+ * it, and a pipe, `&&`, `||` or `&` keeps its commands together on one line. A pipeline is one
+ * thing being done, and `cd x && make` one step; cut at every joiner, `| head -120` reads as a
+ * command of its own when it is only a limit on the one before.
+ */
+export function statements(parts: CommandPart[]): string[] {
+  const lines: string[] = []
+  for (const part of parts) {
+    if (lines.length === 0 || part.joiner === ';') {
+      if (lines.length > 0) lines[lines.length - 1] += ' ;'
+      lines.push(part.text)
+    } else {
+      lines[lines.length - 1] += ` ${part.joiner} ${part.text}`
+    }
+  }
+  return lines
+}
+
+/**
  * The command line a call carries, when it is a shell call: `command` or `cmd` as a string, or the
  * script inside an argv such as `["bash", "-lc", "…"]`. Anything else is not read as one.
  */

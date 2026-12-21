@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 
 import { CallInput } from '../src/components/CallInput'
-import { commandLine, splitCommand } from '../src/shell'
+import { commandLine, splitCommand, statements } from '../src/shell'
 
 /** A shell call opened in the inspector: its commands one per row, and its input one press away. */
 
@@ -35,6 +35,23 @@ test('nothing inside quotes, a substitution, a redirect or a heredoc is cut', ()
   expect(parts("python3 - <<'EOF'\nimport os; print(1)\nEOF")).toEqual(["python3 - <<'EOF'\nimport os; print(1)\nEOF"])
 })
 
+test('a line ends at a `;`, which stays on it, and a pipe or `&&` keeps its commands on one line', () => {
+  const lines = (line: string): string[] => statements(splitCommand(line))
+  expect(
+    lines(
+      "Q=/w/run_2.flowz-data/q; git show --stat HEAD | head -120; grep -rnlE \"draftOf|editDraft\" --include=*.ts . | head -150; $Q flows --filter='draft owner'",
+    ),
+  ).toEqual([
+    'Q=/w/run_2.flowz-data/q ;',
+    'git show --stat HEAD | head -120 ;',
+    'grep -rnlE "draftOf|editDraft" --include=*.ts . | head -150 ;',
+    "$Q flows --filter='draft owner'",
+  ])
+  expect(lines('npm run build && npm test || echo failed & wait')).toEqual(['npm run build && npm test || echo failed & wait'])
+  // A line break is a `;`, and a trailing one ends nothing.
+  expect(lines('cd /w\n\nmake;\n')).toEqual(['cd /w ;', 'make'])
+})
+
 test('a shell call is read from command, cmd, or the script inside an argv', () => {
   expect(commandLine({ command: 'ls; pwd' })).toBe('ls; pwd')
   expect(commandLine({ cmd: ['bash', '-lc', 'ls && pwd'] })).toBe('ls && pwd')
@@ -52,7 +69,7 @@ test('a shell call opens as its description and a row per command, and shows its
   )
   expect(screen.getByText('Read the flows for the draft feature')).toBeTruthy()
   const rows = within(screen.getByRole('list', { name: 'Commands' })).getAllByRole('listitem')
-  expect(rows.map((row) => row.textContent)).toEqual(['cd /w', ';$Q flows --filter=draft', '|head -40'])
+  expect(rows.map((row) => row.textContent)).toEqual(['cd /w ;', '$Q flows --filter=draft | head -40'])
 
   await user.click(screen.getByRole('button', { name: 'input' }))
   expect(screen.queryByRole('list', { name: 'Commands' })).toBeNull()
