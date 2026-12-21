@@ -383,3 +383,34 @@ test('a hook that only ran, adding nothing, is not an answer, and a round with n
   assert.equal(hooked.flatMap((round) => round.hooks ?? []).length, 4)
   assert.ok(rounds.every((round) => round.hooks === undefined))
 })
+
+const BLOCKED = join(here, '..', '..', 'test', 'fixtures', 'hooks-blocked-session.jsonl')
+const blocked = await extractSession(BLOCKED, 'blocked')
+
+test('a session-start answer says why the hook ran, which after a compaction is the compaction', () => {
+  const starts = blocked.flatMap((r) => (r.hooks ?? []).filter((h) => h.event === 'SessionStart'))
+  assert.deepEqual(
+    starts.map((h) => [h.trigger, h.text]),
+    [
+      ['startup', 'Start at the flows.'],
+      ['compact', 'Start at the flows, again.'],
+    ],
+  )
+  // The second is read by the round after the compaction, which is how the page says so for an
+  // import that predates the field.
+  assert.ok(blocked.find((r) => r.id === 'msg_resumed')?.compaction !== null)
+  // A hook's systemMessage is shown to the person, not the model, and is not an answer.
+  assert.ok(!blocked.flatMap((r) => r.hooks ?? []).some((h) => h.text.includes('shown to the person')))
+})
+
+test('a call a hook refused is denied, and the refusal is an answer about that call', () => {
+  const write = blocked.find((r) => r.id === 'msg_write')?.tools[0]
+  assert.equal(write?.is_error, true)
+  assert.equal(write?.error_kind, 'denied')
+  const refusal = blocked.find((r) => r.id === 'msg_after')?.hooks ?? []
+  assert.deepEqual(
+    refusal.map((h) => [h.event, h.name, h.tool_call_id, h.blocked, h.chars]),
+    [['PreToolUse', 'PreToolUse:Write', 'toolu_w', true, 127]],
+  )
+  assert.match(refusal[0]!.text, /Blocked protected path/)
+})

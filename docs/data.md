@@ -58,6 +58,9 @@ Six of those repay a second look:
   hook returned `additionalContext`, the round that read it carries `{"event", "name",
   "tool_call_id", "chars", "text", "ts"}` for each answer, in full. An answer about a tool call comes
   back with that call's result, so it sits on the round after the call; `tool_call_id` names it.
+  A `SessionStart` answer adds `trigger` — `startup`, `resume`, `clear` or `compact` — since the
+  hook runs again after every compaction. A `PreToolUse` hook that refused the call is an answer
+  too, with `"blocked": true`: its message is what the model got back instead of a result.
 - **`darkened` is absent here, and is `true` on every round of a project that arrived darkened** —
   see [Sharing a project](#sharing-a-project). It rides on the round rather than beside it because
   a `.jsonl` export has no manifest to carry it, so the mark survives a file someone cut down by

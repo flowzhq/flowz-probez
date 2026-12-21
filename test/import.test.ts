@@ -276,3 +276,11 @@ test('hook answers survive the trip, and a malformed one is dropped rather than 
   // None at all is no field, as collect writes it.
   assert.equal(parseExport(JSON.stringify(round())).rounds[0]?.hooks, undefined)
 })
+
+test('why a hook ran, and whether it refused the call, survive the trip', () => {
+  const hooks = [
+    { event: 'SessionStart', name: 'SessionStart', tool_call_id: null, chars: 3, text: 'abc', ts: null, trigger: 'compact' },
+    { event: 'PreToolUse', name: 'PreToolUse:Write', tool_call_id: 'toolu_1', chars: 2, text: 'no', ts: null, blocked: true as const },
+  ]
+  assert.deepEqual(parseExport(JSON.stringify(round({ hooks }))).rounds[0]?.hooks, hooks)
+})

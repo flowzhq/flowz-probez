@@ -2333,3 +2333,26 @@ test('hook answers show where the model read them, count beside the tokens, and 
   assert.equal(found('has:hook'), 2)
   assert.equal(found('model:opus -has:hook'), 0)
 })
+
+test('a session-start answer says why it ran, and a call a hook refused shows the refusal under it', () => {
+  const env = makeSource(0)
+  writeFileSync(
+    join(env.claudeDir, 'encoded-project-name', 'bbbbbbbb-0000-0000-0000-000000000000.jsonl'),
+    readFileSync(join(here, '..', '..', 'test', 'fixtures', 'hooks-blocked-session.jsonl'), 'utf8').replaceAll('/tmp/demo', inJson(env.project)),
+  )
+  assert.equal(collect(env).status, 0)
+
+  const first = read(env, ['round', '1.0'])
+  assert.equal(first.status, 0, first.stderr)
+  assert.match(first.stdout, /SessionStart hook · at startup · 19 chars/)
+  assert.match(first.stdout, /· Write [\s\S]*· denied[\s\S]*PreToolUse hook · blocked the call · 127 chars\n\s+PreToolUse:Write hook error/)
+
+  // The compaction opens the second task, and its briefing is the same hook run again.
+  const task = read(env, ['task', '2'])
+  assert.match(task.stdout, /asked[\s\S]*SessionStart hook · after compaction · 26 chars/)
+
+  const denied = JSON.parse(run(['find', 'error:denied', env.project, '--data-dir', env.dataDir, '--json']).stdout) as {
+    totals: { rounds: number }
+  }
+  assert.equal(denied.totals.rounds, 1)
+})

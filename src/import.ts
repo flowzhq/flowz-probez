@@ -162,6 +162,8 @@ function hookOf(value: unknown): HookAnswer | null {
     chars: typeof h.chars === 'number' ? num(h.chars) : text.length,
     text,
     ts: strOrNull(h.ts),
+    ...(typeof h.trigger === 'string' && h.trigger !== '' ? { trigger: h.trigger } : {}),
+    ...(h.blocked === true ? { blocked: true as const } : {}),
   }
 }
 

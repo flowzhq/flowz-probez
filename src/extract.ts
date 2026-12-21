@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline'
 import { isSubagent } from './agents/paths.js'
 import { errorKindOf } from './errors.js'
 import type { HeadHistory } from './git.js'
-import { readHook } from './hooks.js'
+import { readHook, readHookBlock, readSessionStartTrigger } from './hooks.js'
 import type { Compaction, HookAnswer, Patch, Round, RoundEvent, ToolCall } from './types.js'
 
 /** Strings longer than this in a tool's input are truncated. */
@@ -249,6 +249,8 @@ export async function extractSession(
   let taskStart: number | null = null
   /** A compaction that has been read but not yet handed to a round, since it belongs to the next. */
   let pendingCompaction: Compaction | null = null
+  /** Why the next session-start answer was produced, from the run that produced it. */
+  let sessionStartTrigger: string | null = null
 
   const stream = createReadStream(file, { encoding: 'utf8' })
   const lines = createInterface({ input: stream, crlfDelay: Infinity })
@@ -277,8 +279,19 @@ export async function extractSession(
 
     // A hook's answer is a row of its own, with no message, so it is read above the guard that
     // drops those too. It waits with the prompt and the tool results for the round that reads it.
+    // Why a session-start hook is running is written on the row that records the run, a few rows
+    // before the answer it produces, so it is held until that answer arrives.
+    const trigger = readSessionStartTrigger(record)
+    if (trigger !== null) {
+      sessionStartTrigger = trigger
+      continue
+    }
     const hook = readHook(record, timestamp)
     if (hook !== null) {
+      if (hook.event === 'SessionStart' && sessionStartTrigger !== null) {
+        hook.trigger = sessionStartTrigger
+        sessionStartTrigger = null
+      }
       pending.hooks.push(hook)
       continue
     }
@@ -439,7 +452,11 @@ export async function extractSession(
       // result, and a kind is the only thing that survives it. Only failures are read, which is
       // about one call in a hundred, so the whole store pays for a string it will never store.
       if (entry.tool.is_error) {
-        entry.tool.error_kind = errorKindOf(toText(block.content), entry.tool.name, entry.tool.input)
+        const body = toText(block.content)
+        entry.tool.error_kind = errorKindOf(body, entry.tool.name, entry.tool.input)
+        // A hook that refused the call answered in its place, and the model read that answer.
+        const refusal = readHookBlock(body, toolId, timestamp)
+        if (refusal !== null) pending.hooks.push(refusal)
       }
       entry.tool.result_at = timestamp
       entry.tool.ms = entry.emittedTs !== null && ts !== null ? ts - entry.emittedTs : null

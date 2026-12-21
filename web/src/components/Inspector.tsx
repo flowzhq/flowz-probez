@@ -191,7 +191,7 @@ export function Inspector({
             {it.user_text.trim() === '' ? null : <div className="asked">{it.user_text.trim()}</div>}
             {/* What session-start and prompt hooks put beside the prompt: the model read it as part
                 of what it was asked. */}
-            <Hooks hooks={promptHooks} />
+            <Hooks hooks={promptHooks} compacted={it.compaction != null} />
           </div>
         )}
 
@@ -336,9 +336,13 @@ function Call({
             plainly, since it is the detail and not the alarm — the way the CLI's round line prints
             `✗` and the kind as separate things. */}
         {failed(tool) ? <span className="bad">failed</span> : null}
-        {hooks.length === 0 ? null : (
+        {hooks.some((hook) => hook.blocked === true) ? (
+          <span className="bad" title="A hook refused this call before it ran; its message was the result.">
+            blocked by hook
+          </span>
+        ) : hooks.length === 0 ? null : (
           <span className="muted num" title="Hooks added text about this call, read with its result.">
-            {hooks.length} hook{hooks.length === 1 ? '' : 's'}
+            {hooks.length} hook answer{hooks.length === 1 ? '' : 's'}
           </span>
         )}
         {tool.error_kind === null ? null : <span className="muted">{tool.error_kind}</span>}
@@ -371,9 +375,11 @@ function Call({
             </p>
           ) : null}
           <Result slug={slug} session={session} tool={tool} />
-          <Hooks hooks={hooks} />
         </>
       ) : null}
+      {/* Folded, and shown whether or not the call is open: which hooks spoke about it is worth
+          seeing at a glance, and the text is one click away. */}
+      <Hooks hooks={hooks} />
     </div>
   )
 }
@@ -524,9 +530,24 @@ function summarize(input: unknown): string {
   return ''
 }
 
-/** The label a hook answer is shown under, as the CLI prints it. */
-export function hookLabel(hook: HookAnswer): string {
-  return `${hook.event} hook · ${hook.chars.toLocaleString('en-US')} chars`
+/**
+ * The label a hook answer is shown under, as the CLI prints it. `compacted` is whether the round
+ * that read it followed a compaction, which says why a session-start hook ran when the record does
+ * not.
+ */
+export function hookLabel(hook: HookAnswer, compacted = false): string {
+  const trigger = hook.event === 'SessionStart' ? (hook.trigger ?? (compacted ? 'compact' : null)) : null
+  const why = trigger === null ? '' : ` · ${TRIGGER_WORDS[trigger] ?? trigger}`
+  const blocked = hook.blocked === true ? ' · blocked the call' : ''
+  return `${hook.event} hook${why}${blocked} · ${hook.chars.toLocaleString('en-US')} chars`
+}
+
+/** Mirrors the CLI's words in src/hooks.ts. */
+const TRIGGER_WORDS: Record<string, string> = {
+  startup: 'at startup',
+  resume: 'on resume',
+  clear: 'after /clear',
+  compact: 'after compaction',
 }
 
 /**
@@ -534,14 +555,14 @@ export function hookLabel(hook: HookAnswer): string {
  * repeated every session, so the label (which hook, and how much) comes first and the text on
  * request.
  */
-function Hooks({ hooks }: { hooks: HookAnswer[] }): ReactElement | null {
+function Hooks({ hooks, compacted = false }: { hooks: HookAnswer[]; compacted?: boolean }): ReactElement | null {
   if (hooks.length === 0) return null
   return (
     <ul className="hooks" aria-label="Hook answers">
       {hooks.map((hook, at) => (
         <li key={at}>
           <details className="hook">
-            <summary title={hook.name ?? hook.event}>{hookLabel(hook)}</summary>
+            <summary title={hook.name ?? hook.event}>{hookLabel(hook, compacted)}</summary>
             <pre className="hook-text">{hook.text}</pre>
           </details>
         </li>

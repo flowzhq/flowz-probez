@@ -88,6 +88,17 @@ export interface HookAnswer {
   chars: number
   text: string
   ts: string | null
+  /**
+   * Why a `SessionStart` hook ran: `startup`, `resume`, `clear` or `compact`. It runs again after
+   * every compaction, so the same briefing can be read several times in one session, and this is
+   * what says so. Absent for other events, and where the transcript did not say.
+   */
+  trigger?: string
+  /**
+   * Set when the hook refused the call rather than adding to it: a `PreToolUse` hook that blocked
+   * it. Its message reached the model as the call's result, and the call never ran.
+   */
+  blocked?: true
 }
 
 /** Which coding agent produced a session. Persisted as-is; the CLI aliases `claude-code` to `claude`. */

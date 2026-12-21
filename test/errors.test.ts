@@ -29,6 +29,8 @@ test('a failure is named by what the harness actually wrote', () => {
     ['Output does not match required schema: root: must NOT have additional properties', 'StructuredOutput', {}, 'schema'],
     ["The user doesn't want to proceed with this tool use. The tool use was rejected", 'Bash', {}, 'denied'],
     ['Permission for this action was denied by the Claude Code auto mode classifier.', 'Bash', {}, 'denied'],
+    ['PreToolUse:Write hook error: [python3 check.py]: Blocked protected path: docs/a.md', 'Write', {}, 'denied'],
+    ['<tool_use_error>PreToolUse:Edit hook error: [./guard]: no</tool_use_error>', 'Edit', {}, 'denied'],
     ['Error: Multiple repositories indexed.', 'mcp__gitnexus__query', {}, 'remote'],
     ['something nobody has seen before', 'Bash', {}, 'other'],
   ]

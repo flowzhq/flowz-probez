@@ -53,7 +53,10 @@ on every turn after. `probez round` prints a `SessionStart` or `UserPromptSubmit
 prompt and a `PreToolUse` or `PostToolUse` answer under the call it was about, each labelled with
 its event and size; `probez task` lists the prompt's under `asked`; and `round`, `task` and
 `session` count them beside the tokens when there are any. `find` searches their text, and
-`has:hook` and `hook:UserPromptSubmit` filter on them.
+`has:hook` and `hook:UserPromptSubmit` filter on them. A `SessionStart` hook runs again after every
+compaction, so a long session can read the same briefing several times; each says why it ran
+(`at startup`, `after compaction`, `after /clear`, `on resume`). A `PreToolUse` hook that refused a
+call is shown under it as `blocked the call`, and the call is `error:denied`.
 
 Cursor needs `probez hook --install` before its rounds have tokens, and a few sources estimate or
 lack some counts: see [Sources](sources.md).
@@ -325,7 +328,7 @@ one word. `error:` filters on it:
 | `schema` | the model's structured output did not satisfy its schema |
 | `remote` | an MCP server, a browser or a network call failed |
 | `nomatch` | a search or comparison found nothing — an answer, not a failure |
-| `denied` | you declined the call, or a permission rule did |
+| `denied` | you declined the call, or a permission rule or a hook did |
 | `other` | flagged, and not recognised as any of these |
 
 `nomatch` and `denied` are not faults, and are counted apart from the failures everywhere — as

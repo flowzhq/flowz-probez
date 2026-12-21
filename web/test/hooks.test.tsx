@@ -38,7 +38,7 @@ test('prompt hooks are part of what was asked, and a tool hook sits under the ca
 
   // The call: the round after it read these, but they are shown where the reader looks for them.
   const call = inspector.querySelector<HTMLElement>('.call')!
-  expect(within(call).getByText('2 hooks')).toBeTruthy()
+  expect(within(call).getByText('2 hook answers')).toBeTruthy()
   await user.click(within(call).getByRole('button', { expanded: false }))
   const byCall = within(within(call).getByRole('list', { name: 'Hook answers' }))
   expect(byCall.getByText('PreToolUse hook · 45 chars')).toBeTruthy()

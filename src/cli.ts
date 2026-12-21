@@ -140,7 +140,7 @@ import {
   writeAnalysis,
 } from './store.js'
 import type { ClearPlan, CollectResult, StoredProject, Summary } from './store.js'
-import { hooksByCall, isPromptHook } from './hooks.js'
+import { hookTriggerWords, hooksByCall, isPromptHook } from './hooks.js'
 import type { HookAnswer, Project, Round, ToolCall } from './types.js'
 import { BadRequest, exportProject, mergeExport, NotFound } from './viewdata.js'
 
@@ -1152,13 +1152,16 @@ function printTask(
   // What a hook added when the session started or the prompt was sent is part of what the task was
   // given, so it is shown with what was asked rather than left for `probez round` to find.
   const given = rounds.flatMap((round) => (round.hooks ?? []).filter(isPromptHook))
+  const compactedHooks = new Set(
+    rounds.filter((round) => round.compaction != null).flatMap((round) => round.hooks ?? []),
+  )
   if (row.asked !== '' || given.length > 0) {
     console.log('')
     console.log('  asked')
     if (row.asked !== '') for (const line of wrap(row.asked, width)) console.log(`    ${line}`)
     if (given.length > 0) {
       if (row.asked !== '') console.log('')
-      printHooks(given, 4, width)
+      for (const hook of given) printHooks([hook], 4, width, compactedHooks.has(hook))
     }
   }
   if (tools.length > 0) {
@@ -1516,16 +1519,21 @@ function printCompaction(round: Round): void {
   console.log('')
 }
 
-/** How a hook answer is named on screen: its event, and how much text it added. */
-function hookLabel(hook: HookAnswer): string {
-  return `${hook.event} hook · ${hook.chars.toLocaleString('en-US')} chars`
+/**
+ * How a hook answer is named on screen: its event, why a session-start hook ran, whether it
+ * refused the call, and how much text it added. `compacted` is whether the round that read it
+ * followed a compaction, which says why a session-start hook ran when the record does not.
+ */
+function hookLabel(hook: HookAnswer, compacted = false): string {
+  const why = hookTriggerWords(hook, compacted)
+  return `${hook.event} hook${why === null ? '' : ` · ${why}`}${hook.blocked === true ? ' · blocked the call' : ''} · ${hook.chars.toLocaleString('en-US')} chars`
 }
 
 /** Each answer under its label, in full, since the text is the reason to look. */
-function printHooks(hooks: readonly HookAnswer[], indent: number, width: number): void {
+function printHooks(hooks: readonly HookAnswer[], indent: number, width: number, compacted = false): void {
   const pad = ' '.repeat(indent)
   for (const hook of hooks) {
-    console.log(`${pad}${hookLabel(hook)}`)
+    console.log(`${pad}${hookLabel(hook, compacted)}`)
     for (const line of wrap(hook.text, width - indent - 2)) console.log(`${pad}  ${line}`)
   }
 }
@@ -1580,7 +1588,7 @@ function printRound(round: Round, width: number, session: readonly Round[] = [ro
   const prompted = received.filter(isPromptHook)
   if (prompted.length > 0) {
     console.log('')
-    printHooks(prompted, 2, width)
+    printHooks(prompted, 2, width, round.compaction != null)
   }
   if (round.text !== '') {
     console.log('')
