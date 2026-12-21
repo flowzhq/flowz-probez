@@ -252,3 +252,9 @@ test('a program named by a variable set earlier in the same line is named by its
   // A prefix assignment is for the command's environment; the shell expands $Q before it is set.
   assert.deepEqual(names('Q=/opt/q $Q flows'), [])
 })
+
+test('flowzq is a graph command however it is reached, with no commands.json entry', () => {
+  assert.equal(kind('flowzq flows --filter=auth'), 'graph')
+  assert.deepEqual(parseCommands("Q=../run_5.flowz-data/flowzq; $Q flows; $Q flow api/x"), [{ name: 'flowzq', kind: 'graph' }])
+  assert.deepEqual(parseCommands("'C:/Users/me/AppData/Roaming/Flowz/flowzq' uses foo"), [{ name: 'flowzq', kind: 'graph' }])
+})

@@ -117,7 +117,7 @@ test('a code-query tool is Reconstruction by another means, not a kind of its ow
   // Kept inside Reconstruction on purpose: a tool that pulled its own usage into a category beside
   // it would make Reconstruction fall the moment anybody installed it, which is the one number it
   // exists to move.
-  for (const command of ['codeql query run x.ql', 'semgrep --config p/ci']) {
+  for (const command of ['codeql query run x.ql', 'semgrep --config p/ci', 'flowzq flows', "'/Users/me/Library/Application Support/Flowz/flowzq' flow api/x"]) {
     const [label] = classifyCall(bash(command))
     assert.equal(`${label?.category}/${label?.sub}`, 'reconstruction/graph', command)
   }

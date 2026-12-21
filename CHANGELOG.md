@@ -13,6 +13,11 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Added
+
+- `flowzq`, flowz's code-query tool, is a `graph` command out of the box, beside `codeql` and
+  `semgrep`, so its queries count as graph use without a `commands.json` entry.
+
 ### Fixed
 
 - A program run through a variable set earlier in the same command, as in
