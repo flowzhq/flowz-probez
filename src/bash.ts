@@ -718,13 +718,42 @@ export interface Placed extends Command {
   text: string
 }
 
+/**
+ * A segment that does nothing but give a variable a plain value: `Q=../data/q`, `export Q='/a b/q'`.
+ *
+ * Agents name a long tool path once and call it as `$Q` for the rest of the line, and `$Q` alone
+ * names nothing. Only a literal value counts: one holding `$`, a backtick or a substitution would
+ * have to be evaluated, and this reader evaluates nothing. `Q=x cmd` is not one of these either,
+ * since there the value is for `cmd`'s environment and the shell expands `$Q` before it is set.
+ */
+function assignment(text: string): { name: string; value: string } | null {
+  const m = /^\s*(?:export\s+|readonly\s+|local\s+|declare\s+)?([A-Za-z_]\w*)=('([^']*)'|"([^"$`\\]*)"|([^\s'"$`\\;&|()<>]*))\s*$/.exec(text)
+  if (m === null) return null
+  return { name: m[1]!, value: m[3] ?? m[4] ?? m[5] ?? '' }
+}
+
+/**
+ * `$Q`, `${Q}` and `"$Q"` as whole words, replaced by the value an earlier segment of the same line
+ * gave Q, quoted so a space in it stays inside the word. A shell call starts with no variables of
+ * its own, so nothing outside the line is consulted.
+ */
+function substitute(text: string, assigned: Map<string, string>): string {
+  return text.replace(/(^|\s)"?\$(?:\{(\w+)\}|(\w+))"?(?=\s|$)/g, (whole, lead: string, braced?: string, bare?: string) => {
+    const value = assigned.get((braced ?? bare)!)
+    return value === undefined ? whole : `${lead}'${value}'`
+  })
+}
+
 /** Every command a Bash invocation runs, in order, undeduplicated and placed. */
 export function parsePlaced(command: unknown): Placed[] {
   if (typeof command !== 'string' || command.trim() === '') return []
 
   const found: Placed[] = []
+  const assigned = new Map<string, string>()
   for (const segment of segments(command)) {
-    const parsed = nameSegment(segment.text)
+    const set = assignment(segment.text)
+    if (set !== null) assigned.set(set.name, set.value)
+    const parsed = nameSegment(assigned.size === 0 ? segment.text : substitute(segment.text, assigned))
     if (parsed === null) continue
     found.push({ ...parsed, piped: segment.piped, text: segment.text })
   }

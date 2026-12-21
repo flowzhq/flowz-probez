@@ -13,6 +13,12 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+### Fixed
+
+- A program run through a variable set earlier in the same command, as in
+  `Q=../run.flowz-data/q; $Q flows`, is named after the program the variable holds rather than
+  dropped. Only a plain value is read; nothing is evaluated.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added
