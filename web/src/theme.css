@@ -2817,3 +2817,50 @@ button.primary:hover {
     overflow-x: auto;
   }
 }
+
+/*
+ * A shell call, opened: the agent's description as a title, then one row per command it ran, with
+ * what joined each to the one before in a narrow column of its own so the commands line up.
+ */
+.call-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--rule);
+}
+
+.call-input-title {
+  font-weight: 500;
+}
+
+.call-commands {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  background: var(--plane);
+}
+
+.call-commands li {
+  display: grid;
+  grid-template-columns: 2.4em 1fr;
+  gap: 6px;
+  padding: 3px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.call-commands li + li {
+  border-top: 1px dashed var(--rule);
+}
+
+.call-commands code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.call-joiner {
+  text-align: right;
+}
