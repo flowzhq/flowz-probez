@@ -44,7 +44,7 @@
     "logos": "node scripts/logos.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@visx/axis": "^4.0.0",

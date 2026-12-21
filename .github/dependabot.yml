@@ -8,6 +8,11 @@ updates:
     groups:
       dev:
         patterns: ['*']
+    ignore:
+      # The types follow the oldest Node probez supports (package.json engines), not the newest:
+      # newer ones would let code call APIs that Node 22 does not have.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
