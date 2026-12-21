@@ -9,7 +9,7 @@ Want to help? Anything labelled
 scoped to be picked up without context. Ideas go to
 [Discussions](https://github.com/flowzhq/flowz-probez/discussions) first.
 
-## Now: 0.9.0
+## Now
 
 - [`find` prints round ids that cannot be typed back](https://github.com/flowzhq/flowz-probez/issues/60)
 - [A renamed checkout splits one project in two](https://github.com/flowzhq/flowz-probez/issues/61)

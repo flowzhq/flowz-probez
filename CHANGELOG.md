@@ -13,6 +13,8 @@ allow those numbers to be reused.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-21
+
 ### Added
 
 - Decision records in `docs/adr` for why probez is built the way it is, and `ROADMAP.md` for what
@@ -2073,7 +2075,8 @@ First release.
   above them. Errors, result size and time belong to the call, which has one result and one
   duration, so every command in a multi-command call is charged the whole of it.
 
-[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/flowzhq/flowz-probez/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/flowzhq/flowz-probez/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/flowzhq/flowz-probez/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/flowzhq/flowz-probez/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/flowzhq/flowz-probez/compare/v0.7.3...v0.8.0
