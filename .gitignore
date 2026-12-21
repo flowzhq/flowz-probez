@@ -12,6 +12,5 @@ dist/
 .probez/
 probez-data/
 
-# flowz code graph (build artifact)
-.flowz/db/
-.flowz/snapshots/
+# flowz: local code graph and state - never commit or push any of it
+.flowz/
