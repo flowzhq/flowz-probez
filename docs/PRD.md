@@ -762,3 +762,18 @@ your data and the security model each have a page under `docs/`, moved unchanged
 **A program called by a path with a space in it is named after the program.** Tools installed under
 `Application Support` or `Program Files` and run by their full path, quoted or escaped, were named
 after a fragment of the path, so a kind set for them in `commands.json` never applied.
+
+## v0.9.1 · Shell calls, read the way they ran
+
+**A shell call opens as the commands it chained.** Agents put a whole investigation into one call:
+`cd`, an assignment, a `git show` piped to `head`, two queries. The round inspector shows it as the
+description the agent gave it and a row per command, each with the `;`, `&&`, `||` or `|` that
+joined it, and one press shows the input as recorded.
+
+**A tool reached through a variable is counted as that tool.** Agents name a long path once and call
+it as `$Q` for the rest of the line, and `$Q` alone named nothing, so the call lost the queries it
+ran. Now `Q=…/q; $Q flows` is named `q`, from the plain value the same line gave it; a value that
+would need evaluating is still not guessed at.
+
+**`flowzq` is a `graph` command out of the box,** beside `codeql` and `semgrep`. Its old name, `q`,
+stays out of the shipped table because other tools share it; a local entry still covers it.
